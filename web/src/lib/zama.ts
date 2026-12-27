@@ -1,0 +1,110 @@
+/**
+ * Browser-only Zama SDK access (@zama-fhe/sdk 3.10.0).
+ *
+ * Verified API surface used here (read from the package's .d.ts files):
+ *   - createConfig({ chains, relayers, publicClient, walletClient, storage, permitStorage }) from "@zama-fhe/sdk/viem"
+ *   - createConfig({ chains, relayers, provider, storage }) from "@zama-fhe/sdk" (generic, signer optional)
+ *   - ViemProvider({ publicClient }) from "@zama-fhe/sdk/viem"
+ *   - web() relayer from "@zama-fhe/sdk/web"
+ *   - bscTestnet preset from "@zama-fhe/sdk/chains"
+ *   - new ZamaSDK(config)
+ *   - sdk.encrypt({ values: [{ type: "euint64", value }], contractAddress, userAddress })
+ *       -> { encryptedValues, inputProof }
+ *   - sdk.decryption.decryptValues([{ encryptedValue, contractAddress }]) -> Record<handle, clear>
+ *   - sdk.decryption.decryptPublicValues([handle]) -> { clearValues, abiEncodedClearValues, decryptionProof }
+ *   - sdk.permits.clear() wipes the transport key pair and permits
+ *   - memoryStorage keeps permits/keys in memory only (never IndexedDB / localStorage)
+ *
+ * Modules are imported dynamically so nothing touches browser-only APIs during SSR/prerender.
+ */
+import type { Hex, PublicClient, WalletClient } from "viem";
+import type { ZamaSDK } from "@zama-fhe/sdk";
+
+let sdkPromise: Promise<ZamaSDK> | null = null;
+let sdkWalletKey: string | null = null;
+let currentSdk: ZamaSDK | null = null;
+
+/** SDK bound to the connected wallet (needed for encryption and EIP-712 user decryption). */
+export async function getZamaSdk(publicClient: PublicClient, walletClient: WalletClient): Promise<ZamaSDK> {
+  const key = `${walletClient.account?.address ?? "none"}:${walletClient.chain?.id ?? "none"}`;
+  if (sdkPromise && sdkWalletKey === key) return sdkPromise;
+
+  const previous = currentSdk;
+  sdkWalletKey = key;
+  sdkPromise = (async () => {
+    const [{ ZamaSDK, memoryStorage }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([
+      import("@zama-fhe/sdk"),
+      import("@zama-fhe/sdk/viem"),
+      import("@zama-fhe/sdk/web"),
+      import("@zama-fhe/sdk/chains"),
+    ]);
+    previous?.terminate();
+    const config = createConfig({
+      chains: [bscTestnet],
+      relayers: { [bscTestnet.id]: web() },
+      publicClient,
+      walletClient,
+      storage: memoryStorage,
+      permitStorage: memoryStorage,
+    });
+    currentSdk = new ZamaSDK(config);
+    return currentSdk;
+  })();
+  return sdkPromise;
+}
+
+let readOnlyPromise: Promise<ZamaSDK> | null = null;
+
+/** Signer-less SDK for public decryption of the liquidation boolean (works for any keeper). */
+export async function getZamaReadOnlySdk(publicClient: PublicClient): Promise<ZamaSDK> {
+  if (readOnlyPromise) return readOnlyPromise;
+  readOnlyPromise = (async () => {
+    const [{ ZamaSDK, memoryStorage, createConfig }, { ViemProvider }, { web }, { bscTestnet }] = await Promise.all([
+      import("@zama-fhe/sdk"),
+      import("@zama-fhe/sdk/viem"),
+      import("@zama-fhe/sdk/web"),
+      import("@zama-fhe/sdk/chains"),
+    ]);
+    const config = createConfig({
+      chains: [bscTestnet],
+      relayers: { [bscTestnet.id]: web() },
+      provider: new ViemProvider({ publicClient }),
+      storage: memoryStorage,
+    });
+    return new ZamaSDK(config);
+  })();
+  return readOnlyPromise;
+}
+
+/** Clear the in-memory EIP-712 permit + transport key pair for the current signer. */
+export async function clearZamaSession(): Promise<void> {
+  if (!currentSdk) return;
+  try {
+    await currentSdk.permits.clear();
+  } catch {
+    // No signer configured or nothing stored; still drop cached plaintext below.
+  }
+}
+
+export function toBigint(v: unknown): bigint {
+  if (typeof v === "bigint") return v;
+  if (typeof v === "number") return BigInt(v);
+  if (typeof v === "boolean") return v ? 1n : 0n;
+  if (typeof v === "string" && /^\d+$/.test(v)) return BigInt(v);
+  throw new Error("Unexpected decrypted value type");
+}
+
+export function toBool(v: unknown): boolean {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "bigint" || typeof v === "number") return v !== 0 && v !== 0n;
+  if (typeof v === "string") return v === "true" || v === "1";
+  throw new Error("Unexpected decrypted boolean type");
+}
+
+export type PublicDecryptResult = { value: boolean; proof: Hex; abiEncodedClearValues: Hex };
+
+export async function publicDecryptFlag(sdk: ZamaSDK, handle: Hex): Promise<PublicDecryptResult> {
+  const res = await sdk.decryption.decryptPublicValues([handle]);
+  const raw = res.clearValues[handle] ?? res.clearValues[handle.toLowerCase() as Hex];
+  return { value: toBool(raw), proof: res.decryptionProof, abiEncodedClearValues: res.abiEncodedClearValues };
+}

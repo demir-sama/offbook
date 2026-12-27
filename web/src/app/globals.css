@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #07090c;
+  --panel: #0c1015;
+  --panel-2: #10151c;
+  --line: #1d2530;
+  --line-strong: #2a3543;
+  --text: #e4e9ef;
+  --muted: #8593a3;
+  --faint: #5b6876;
+  --emerald: #34d399;
+  --amber: #f0b429;
+  --crimson: #f0616d;
+  --sky: #6fb3d9;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel-2);
+  --color-line: var(--line);
+  --color-linestrong: var(--line-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-emerald: var(--emerald);
+  --color-amber: var(--amber);
+  --color-crimson: var(--crimson);
+  --color-sky: var(--sky);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.num { font-family: var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+::selection { background: rgba(52, 211, 153, 0.25); }
+
+input:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 1px solid var(--emerald);
+  outline-offset: 2px;
+}
