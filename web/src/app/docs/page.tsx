@@ -93,7 +93,7 @@ export default function DocsPage() {
           </aside>
 
           {/* Main docs content */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {/* Architecture */}
             <div id="architecture" className="scroll-mt-24">
               <Panel
