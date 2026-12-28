@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
 import { useConnect, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { Moon, Sun, Wallet } from "lucide-react";
 import { useWalletState } from "@/lib/use-offbook";
@@ -19,16 +18,6 @@ const NAV_LINKS = [
   { href: "/security", label: "Security" },
 ] as const;
 
-const emptySubscribe = () => () => {};
-
-function useHasInjectedWallet() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => typeof window !== "undefined" && Boolean((window as { ethereum?: unknown }).ethereum),
-    () => true,
-  );
-}
-
 export function Header() {
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
@@ -37,7 +26,6 @@ export function Header() {
   const connectors = useConnectors();
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: switching } = useSwitchChain();
-  const hasWallet = useHasInjectedWallet();
 
   const injectedConnector = connectors.find((c) => c.id === "injected") ?? connectors[0];
 
@@ -51,7 +39,6 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Navigation links */}
         <nav aria-label="Primary" className="order-3 flex w-full items-center justify-center gap-1.5 border-t border-line pt-2.5 sm:order-2 sm:w-auto sm:border-t-0 sm:pt-0">
           {NAV_LINKS.map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
