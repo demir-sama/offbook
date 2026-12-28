@@ -2,14 +2,16 @@
 
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { PlainFaqSection } from "./PlainFaqSection";
+import { PrivacyLensComparison } from "./PrivacyLensComparison";
 import { ProductShowcase } from "./ProductShowcase";
 import { SkillAgentSection } from "./SkillAgentSection";
+import { TrustProofStrip } from "./TrustProofStrip";
+import { UseCasesBento } from "./UseCasesBento";
 import {
   HeroBoard,
   HowItWorksBoard,
-  ProblemBoard,
   TrustExploreBoard,
-  UseCasesBoard,
   useLiveProtocolStats,
 } from "./StoryBoards";
 
@@ -25,12 +27,14 @@ export function Landing() {
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:space-y-10 sm:py-8">
-        <HeroBoard onScrollHowItWorks={() => scrollToId("how-it-works")} stats={stats} />
+        <HeroBoard onScrollHowItWorks={() => scrollToId("how-it-works")} />
+        <TrustProofStrip stats={stats} />
         <ProductShowcase />
-        <ProblemBoard />
+        <PrivacyLensComparison />
         <HowItWorksBoard />
+        <UseCasesBento />
         <SkillAgentSection />
-        <UseCasesBoard />
+        <PlainFaqSection />
         <TrustExploreBoard stats={stats} />
       </main>
       <Footer />

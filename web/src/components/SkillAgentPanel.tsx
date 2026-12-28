@@ -44,19 +44,19 @@ type ChatItem =
 const STARTERS = {
   en: [
     "How do I borrow step by step?",
-    "How does Blind Liquidation work?",
-    "How do I connect MetaMask Mobile?",
-    "What are the contract addresses?",
-    "What are the live protocol stats?",
-    "Why can't MEV bots see my position?",
+    "How does OffBook keep my loan private?",
+    "What happens if BNB drops in price?",
+    "How do I connect MetaMask on my phone?",
+    "Can I try OffBook for free right now?",
+    "What are the live activity numbers?",
   ],
   zh: [
-    "如何一步步完成借款？",
-    "盲化清算是如何工作的？",
-    "如何在 MetaMask 手机端连接？",
-    "合约地址是什么？",
-    "当前实时数据是多少？",
-    "为什么 MEV 机器人看不到我的仓位？",
+    "如何一步步借出数字美元？",
+    "OffBook 如何保护我的借款隐私？",
+    "如果 BNB 下跌了会发生什么？",
+    "如何在手机上连接 MetaMask？",
+    "我现在可以免费试用吗？",
+    "当前有哪些实时数据？",
   ],
 } as const;
 

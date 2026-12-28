@@ -1,27 +1,27 @@
 "use client";
 
-import { Activity, Database, Languages, Sparkles } from "lucide-react";
+import { Activity, Clock, Languages, ShieldCheck } from "lucide-react";
 import { ContentBoard } from "./KineticText";
 import { useLanguage } from "./LanguageProvider";
 import { SkillAgentPanel } from "./SkillAgentPanel";
 
-/** Homepage "Ask the OffBook Skill Agent" section (#assistant). */
+/** Homepage "Ask OffBook" interactive Q&A section (#assistant). */
 export function SkillAgentSection() {
   const { lang, t } = useLanguage();
   const a = t.assistant;
   const badges =
     lang === "zh"
       ? [
-          { icon: Sparkles, text: "14 项协议技能" },
-          { icon: Database, text: "实时 Neon + 链上数据" },
-          { icon: Languages, text: "中文 / English" },
-          { icon: Activity, text: "零外部依赖" },
+          { icon: Clock, text: "秒级解答" },
+          { icon: Activity, text: "实时 BNB 网络数据" },
+          { icon: Languages, text: "支持中文 / English" },
+          { icon: ShieldCheck, text: "无需连接钱包" },
         ]
       : [
-          { icon: Sparkles, text: "14 protocol skills" },
-          { icon: Database, text: "Live Neon + onchain data" },
+          { icon: Clock, text: "Instant answers" },
+          { icon: Activity, text: "Live BNB Chain data" },
           { icon: Languages, text: "English / 中文" },
-          { icon: Activity, text: "Zero external dependency" },
+          { icon: ShieldCheck, text: "No wallet needed" },
         ];
 
   return (

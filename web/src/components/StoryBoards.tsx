@@ -6,18 +6,11 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
-  Building2,
   CheckCircle2,
-  Eye,
   EyeOff,
-  Landmark,
   Layers,
   Lock,
-  Radar,
-  ShieldAlert,
   ShieldCheck,
-  TrendingUp,
-  Wallet,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { APPLE_TAP_SPRING } from "@/lib/motion";
@@ -32,9 +25,7 @@ export interface LiveStats {
   latestOraclePriceUsd: number | null;
 }
 
-const PROBLEM_ICONS = [Radar, Eye, ShieldAlert] as const;
 const HOW_ICONS = [Lock, ShieldCheck, EyeOff, CheckCircle2] as const;
-const USE_CASE_ICONS = [TrendingUp, Wallet, Landmark, Building2] as const;
 const TRUST_ICONS = [BarChart3, Layers, BookOpen, ShieldCheck] as const;
 
 export function useLiveProtocolStats() {
@@ -71,10 +62,8 @@ export function useLiveProtocolStats() {
 
 export function HeroBoard({
   onScrollHowItWorks,
-  stats,
 }: {
   onScrollHowItWorks: () => void;
-  stats: LiveStats | null;
 }) {
   const { lang, t } = useLanguage();
   const h = t.home;
@@ -108,14 +97,14 @@ export function HeroBoard({
           </Button>
           <Link
             href="/markets"
-            className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-line bg-panel/70 px-5 py-3 text-sm font-medium text-fg transition-colors hover:border-line-strong sm:text-base"
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-line bg-panel/70 px-5 py-3 text-sm font-medium text-fg transition-colors hover:border-linestrong sm:text-base"
           >
             {h.exploreMarkets}
           </Link>
         </div>
       </div>
 
-      {/* 3 Pillars */}
+      {/* 3 Plain-Language Pillars */}
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         {h.pillars.map((p, idx) => (
           <StaggerItem key={p.title} index={idx}>
@@ -125,85 +114,6 @@ export function HeroBoard({
             </div>
           </StaggerItem>
         ))}
-      </div>
-
-      {/* Live Protocol Pulse Strip */}
-      <div className="mt-6 rounded-2xl border border-line bg-panel/65 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-          <div className="num flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald">
-            <span className="h-2 w-2 rounded-full bg-emerald shadow-[0_0_8px_var(--emerald)]" />
-            {h.liveTelemetry}
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-            <Link href="/analytics" className="inline-flex items-center gap-1 text-gold hover:underline">
-              {h.viewLiveAnalytics} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link href="/markets" className="inline-flex items-center gap-1 text-emerald hover:underline">
-              {h.viewMarkets} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div>
-            <div className="num text-[11px] uppercase tracking-[0.12em] text-faint">{h.encryptedOps}</div>
-            <div className="num mt-1 text-2xl font-semibold tabular-nums text-fg">
-              {stats ? stats.totalEncryptedOps : "—"}
-            </div>
-          </div>
-          <div>
-            <div className="num text-[11px] uppercase tracking-[0.12em] text-faint">{h.activeVaults}</div>
-            <div className="num mt-1 text-2xl font-semibold tabular-nums text-gold">
-              {stats ? stats.uniqueBorrowers : "—"}
-            </div>
-          </div>
-          <div>
-            <div className="num text-[11px] uppercase tracking-[0.12em] text-faint">{h.liveBnbOracle}</div>
-            <div className="num mt-1 text-2xl font-semibold tabular-nums text-fg">
-              {stats?.latestOraclePriceUsd ? `$${stats.latestOraclePriceUsd.toFixed(2)}` : "$600.00"}
-            </div>
-          </div>
-          <div>
-            <div className="num text-[11px] uppercase tracking-[0.12em] text-faint">{h.plaintextLeaked}</div>
-            <div className="num mt-1 text-2xl font-semibold tabular-nums text-emerald">0 Bytes</div>
-          </div>
-        </div>
-      </div>
-    </ContentBoard>
-  );
-}
-
-export function ProblemBoard() {
-  const { t } = useLanguage();
-  const h = t.home;
-
-  return (
-    <ContentBoard chapter={h.problemChapter} label={h.problemLabel} tone="smoked">
-      <div className="max-w-3xl space-y-3">
-        <h2 className="display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-          {h.problemTitle}
-        </h2>
-        <p className="text-base leading-[1.7] text-muted sm:text-[17px]">{h.problemBody}</p>
-      </div>
-
-      <div className="mt-7 grid gap-4 md:grid-cols-3">
-        {h.problemCards.map((card, idx) => {
-          const Icon = PROBLEM_ICONS[idx] ?? Radar;
-          return (
-            <StaggerItem key={card.tag} index={idx}>
-              <div className="glass-inner glass-lift flex h-full flex-col rounded-2xl p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="num text-xs font-semibold uppercase tracking-[0.14em] text-crimson">
-                    {card.tag}
-                  </span>
-                  <Icon className="h-5 w-5 text-crimson" />
-                </div>
-                <h3 className="display mt-3 text-xl font-semibold text-fg">{card.title}</h3>
-                <p className="mt-2.5 text-sm leading-[1.7] text-muted sm:text-[15px]">{card.body}</p>
-              </div>
-            </StaggerItem>
-          );
-        })}
       </div>
     </ContentBoard>
   );
@@ -266,47 +176,8 @@ export function HowItWorksBoard() {
   );
 }
 
-export function UseCasesBoard() {
-  const { t } = useLanguage();
-  const h = t.home;
-
-  return (
-    <ContentBoard chapter={h.useCasesChapter} label={h.useCasesLabel} tone="warm">
-      <div className="max-w-3xl space-y-3">
-        <h2 className="display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-          {h.useCasesTitle}
-        </h2>
-        <p className="text-base leading-[1.7] text-muted sm:text-[17px]">{h.useCasesBody}</p>
-      </div>
-
-      <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {h.useCases.map((uc, idx) => {
-          const Icon = USE_CASE_ICONS[idx] ?? TrendingUp;
-          return (
-            <StaggerItem key={uc.title} index={idx}>
-              <div className="glass-inner glass-lift flex h-full flex-col justify-between rounded-2xl p-5">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <Badge tone={idx % 2 === 0 ? "emerald" : "gold"}>{uc.tag}</Badge>
-                    <Icon className="h-5 w-5 text-muted" />
-                  </div>
-                  <h3 className="display mt-4 text-lg font-semibold text-fg">{uc.title}</h3>
-                  <p className="mt-2 text-sm leading-[1.65] text-muted">{uc.body}</p>
-                </div>
-                <div className="num mt-4 border-t border-line pt-3 text-xs font-semibold text-emerald">
-                  {uc.metric}
-                </div>
-              </div>
-            </StaggerItem>
-          );
-        })}
-      </div>
-    </ContentBoard>
-  );
-}
-
 export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const h = t.home;
 
   return (
@@ -320,7 +191,7 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
         </div>
         {stats && (
           <Badge tone="emerald">
-            {stats.totalEncryptedOps} {h.encryptedOps} · 0 Bytes Leaked
+            {stats.totalEncryptedOps} {h.encryptedOps} · {lang === "zh" ? "0 字节泄露" : "0 Bytes Exposed"}
           </Badge>
         )}
       </div>
@@ -332,7 +203,7 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
             <StaggerItem key={card.href} index={idx}>
               <Link
                 href={card.href}
-                className="glass-inner glass-lift group flex h-full flex-col justify-between rounded-2xl p-5 transition-colors hover:border-line-strong"
+                className="glass-inner glass-lift group flex h-full flex-col justify-between rounded-2xl p-5 transition-colors hover:border-linestrong"
               >
                 <div>
                   <div className="flex items-center justify-between">
