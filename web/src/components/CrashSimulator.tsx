@@ -148,9 +148,9 @@ export function CrashSimulator() {
           className="crash-slider mt-4 w-full"
           style={{ ["--fill" as string]: sliderPct + "%" }}
         />
-        <div className="num mt-1.5 flex justify-between text-xs text-faint">
+        <div className="num mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[11px] text-faint sm:text-xs">
           <span>$600</span>
-          <span className="text-crimson">Liquidation line · $500</span>
+          <span className="text-crimson">Liq. line $500</span>
           <span>$360</span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
