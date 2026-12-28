@@ -86,6 +86,7 @@ export function FaucetBar() {
     <Panel
       eyebrow="Onboarding"
       title="Testnet faucet & approvals"
+      subtitle="Mint free test tokens and grant the vault operator permission in one click."
       right={<Badge tone="amber">Testnet only</Badge>}
     >
       <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-center">

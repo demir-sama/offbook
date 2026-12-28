@@ -1,79 +1,94 @@
 import { NextResponse } from "next/server";
-import { createPublicClient, fallback, formatUnits, http } from "viem";
-import { bscTestnet } from "viem/chains";
+import { decodeFunctionResult, encodeFunctionData, type Hex } from "viem";
+import { addresses, addressUrl, BSC_TESTNET_CHAIN_ID, contractsDeployed } from "@/lib/deployments";
 import { testnetDemoOracleAbi } from "@/lib/abi/TestnetDemoOracle";
-import { addressUrl, addresses, contractsDeployed, SERVER_RPC_URLS } from "@/lib/deployments";
+import { rpcCall } from "@/lib/server/rpc";
+import { dbHealth } from "@/lib/server/db";
+import { redisHealth } from "@/lib/server/redis";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const RELAYER = "https://relayer.testnet.zama.org";
+const ZAMA_RELAYER_URL = "https://relayer.testnet.zama.org";
 
-const client = createPublicClient({
-  chain: bscTestnet,
-  transport: fallback(
-    SERVER_RPC_URLS.map((u) => http(u, { timeout: 8_000, retryCount: 1 })),
-    { rank: false },
-  ),
-});
-
-async function relayerStatus() {
+export async function GET() {
   const started = Date.now();
+
+  // Pillar 1: BSC Testnet RPC + live oracle
+  const rpcStart = Date.now();
+  let bscTestnetRpc: { connected: boolean; chainId?: number; blockNumber?: string; latencyMs: number; error?: string };
+  let oracle: { priceUsd: number; raw: string; decimals: number } | null = null;
   try {
-    const res = await fetch(`${RELAYER}/v2/keyurl`, { signal: AbortSignal.timeout(8_000), cache: "no-store" });
-    return { url: RELAYER, reachable: res.ok, status: res.status, latencyMs: Date.now() - started };
+    const [chainHex, blockHex] = await Promise.all([
+      rpcCall<Hex>("eth_chainId"),
+      rpcCall<Hex>("eth_blockNumber"),
+    ]);
+    bscTestnetRpc = {
+      connected: true,
+      chainId: Number(BigInt(chainHex)),
+      blockNumber: BigInt(blockHex).toString(),
+      latencyMs: Date.now() - rpcStart,
+    };
+    if (contractsDeployed) {
+      const data = encodeFunctionData({ abi: testnetDemoOracleAbi, functionName: "getPrice" });
+      const raw = await rpcCall<Hex>("eth_call", [{ to: addresses.oracle, data }, "latest"]);
+      const [price, decimals] = decodeFunctionResult({
+        abi: testnetDemoOracleAbi,
+        functionName: "getPrice",
+        data: raw,
+      }) as [bigint, number];
+      oracle = { priceUsd: Number(price) / 10 ** decimals, raw: price.toString(), decimals };
+    }
   } catch (e) {
-    return {
-      url: RELAYER,
-      reachable: false,
-      status: null,
-      latencyMs: Date.now() - started,
+    bscTestnetRpc = {
+      connected: false,
+      latencyMs: Date.now() - rpcStart,
       error: e instanceof Error ? e.message : String(e),
     };
   }
-}
 
-export async function GET() {
-  const relayerPromise = relayerStatus();
-  let chain: Record<string, unknown>;
-  let ok = true;
-  try {
-    const [chainIdHex, blockNumber] = await Promise.all([
-      client.request({ method: "eth_chainId" } as never) as Promise<string>,
-      client.getBlockNumber(),
-    ]);
-    const chainId = Number(chainIdHex);
-    let oracle: Record<string, unknown> | null = null;
-    if (contractsDeployed) {
-      const [price, decimals] = await client.readContract({
-        address: addresses.oracle,
-        abi: testnetDemoOracleAbi,
-        functionName: "getPrice",
-      });
-      oracle = {
-        address: addresses.oracle,
-        price: price.toString(),
-        decimals,
-        priceUsd: formatUnits(price, decimals),
-        display: "$" + Number(formatUnits(price, decimals)).toFixed(2),
-        note: "TESTNET DEMO ORACLE — NOT FOR MAINNET",
-      };
-    }
-    ok = chainId === 97;
-    chain = { rpcReachable: true, chainId, blockNumber: blockNumber.toString(), oracle };
-  } catch (e) {
-    ok = false;
-    chain = { rpcReachable: false, error: e instanceof Error ? e.message : String(e) };
-  }
-  const relayer = await relayerPromise;
-  if (!relayer.reachable) ok = false;
+  // Pillars 2, 3, 4 in parallel
+  const [zamaRelayer, neonPostgres, upstashRedis] = await Promise.all([
+    (async () => {
+      const t0 = Date.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5_000);
+      try {
+        const res = await fetch(ZAMA_RELAYER_URL, { method: "HEAD", signal: ctrl.signal, cache: "no-store" });
+        return { url: ZAMA_RELAYER_URL, reachable: res.status > 0 && res.status < 500, httpStatus: res.status, latencyMs: Date.now() - t0 };
+      } catch (e) {
+        return { url: ZAMA_RELAYER_URL, reachable: false, latencyMs: Date.now() - t0, error: e instanceof Error ? e.message : String(e) };
+      } finally {
+        clearTimeout(timer);
+      }
+    })(),
+    dbHealth(),
+    redisHealth(),
+  ]);
+
+  const ok = bscTestnetRpc.connected && bscTestnetRpc.chainId === BSC_TESTNET_CHAIN_ID && contractsDeployed && neonPostgres.connected;
 
   return NextResponse.json(
     {
       ok,
       service: "offbook-web",
       network: "BNB Smart Chain Testnet",
+      chainId: BSC_TESTNET_CHAIN_ID,
       time: new Date().toISOString(),
+      latencyMs: Date.now() - started,
       contractsDeployed,
+      oracle,
+      infrastructure: {
+        bscTestnetRpc,
+        zamaRelayer,
+        neonPostgres,
+        upstashRedis,
+      },
+      // Top-level aliases for convenience
+      bscTestnetRpc,
+      zamaRelayer,
+      neonPostgres,
+      upstashRedis,
       contracts: {
         OffBookVault: { address: addresses.vault, url: addressUrl(addresses.vault) },
         CWBNB: { address: addresses.cwbnb, url: addressUrl(addresses.cwbnb) },
@@ -81,8 +96,6 @@ export async function GET() {
         cUSDCMock: { address: addresses.cUSDCMock, url: addressUrl(addresses.cUSDCMock) },
         USDCMock: { address: addresses.usdcMock, url: addressUrl(addresses.usdcMock) },
       },
-      bscTestnet: chain,
-      zamaRelayer: relayer,
     },
     { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
   );

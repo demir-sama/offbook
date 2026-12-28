@@ -140,6 +140,7 @@ export function Liquidation() {
       <Panel
         eyebrow="Price feed"
         title="BNB/USD oracle"
+        subtitle="Simulate a BNB price drop on testnet to test blind liquidations."
         right={<Badge tone="amber">TESTNET DEMO ORACLE — NOT FOR MAINNET</Badge>}
       >
         <div className="space-y-4">
@@ -161,7 +162,8 @@ export function Liquidation() {
         </div>
       </Panel>
 
-      <Panel eyebrow="F2" title="Blind liquidation check" right={pending ? <Badge tone="amber">pending · locked</Badge> : <Badge tone="emerald">idle</Badge>}>
+      <Panel eyebrow="F2" title="Blind liquidation check"
+        subtitle="Checks solvency on ciphertext and reveals only a single true/false flag via Zama KMS." right={pending ? <Badge tone="amber">pending · locked</Badge> : <Badge tone="emerald">idle</Badge>}>
         <div className="space-y-4">
           <Field
             label="Target borrower"

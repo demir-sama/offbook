@@ -15,6 +15,7 @@ export function Panel({
   className,
   title,
   eyebrow,
+  subtitle,
   right,
   tone = "default",
 }: {
@@ -22,6 +23,7 @@ export function Panel({
   className?: string;
   title?: ReactNode;
   eyebrow?: ReactNode;
+  subtitle?: ReactNode;
   right?: ReactNode;
   tone?: "default" | "warm" | "smoked";
 }) {
@@ -35,12 +37,13 @@ export function Panel({
       )}
     >
       {(title || eyebrow || right) && (
-        <header className="relative flex items-start justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
-          <div>
+        <header className="relative flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
             {eyebrow && <div className="num text-[10px] uppercase tracking-[0.2em] text-faint">{eyebrow}</div>}
             {title && <h2 className="display mt-0.5 text-[15px] font-semibold tracking-tight text-fg">{title}</h2>}
+            {subtitle && <p className="mt-1 text-xs text-muted">{subtitle}</p>}
           </div>
-          {right}
+          {right && <div className="shrink-0">{right}</div>}
         </header>
       )}
       <div className="relative p-5">{children}</div>
@@ -50,15 +53,21 @@ export function Panel({
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "amber";
 
-export function Button({ variant = "secondary", loading, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
+export function Button({
+  variant = "secondary",
+  loading,
+  className,
+  children,
+  disabled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
   const styles: Record<Variant, string> = {
     primary:
-      "border-emerald/50 text-[#03140c] bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_24px_-10px_rgba(62,224,161,0.7)] hover:brightness-110",
-    secondary:
-      "border-white/12 text-fg bg-[linear-gradient(180deg,rgba(255,255,255,0.10),rgba(255,255,255,0.035))] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-white/25 hover:bg-white/[0.09] backdrop-blur-md",
-    ghost: "bg-transparent text-muted hover:text-fg border-transparent hover:bg-white/[0.05]",
-    danger: "bg-crimson/[0.06] text-crimson border-crimson/35 hover:bg-crimson/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
-    amber: "bg-amber/[0.07] text-amber border-amber/35 hover:bg-amber/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+      "border-emerald/50 text-[#03140c] bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_24px_-10px_rgba(62,224,161,0.65)] hover:brightness-105",
+    secondary: "glass-btn-secondary text-fg hover:border-linestrong backdrop-blur-md",
+    ghost: "bg-transparent text-muted hover:text-fg border-transparent hover:bg-line/50",
+    danger: "bg-crimson/[0.08] text-crimson border-crimson/35 hover:bg-crimson/15",
+    amber: "bg-amber/[0.09] text-amber border-amber/35 hover:bg-amber/15",
   };
   return (
     <button
@@ -76,32 +85,51 @@ export function Button({ variant = "secondary", loading, className, children, di
   );
 }
 
-export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "emerald" | "amber" | "crimson" | "sky"; className?: string }) {
+export function Badge({
+  children,
+  tone = "neutral",
+  className,
+}: {
+  children: ReactNode;
+  tone?: "neutral" | "emerald" | "amber" | "crimson" | "sky";
+  className?: string;
+}) {
   const tones = {
-    neutral: "border-white/12 text-muted bg-white/[0.05]",
+    neutral: "border-line text-muted bg-panel",
     emerald: "border-emerald/35 text-emerald bg-emerald/10",
     amber: "border-amber/35 text-amber bg-amber/10",
     crimson: "border-crimson/35 text-crimson bg-crimson/10",
     sky: "border-sky/35 text-sky bg-sky/10",
   };
   return (
-    <span className={cx("num inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md", tones[tone], className)}>
+    <span
+      className={cx(
+        "num inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] backdrop-blur-md",
+        tones[tone],
+        className,
+      )}
+    >
       {children}
     </span>
   );
 }
 
-export function Field({ label, suffix, hint, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; suffix?: ReactNode; hint?: ReactNode }) {
+export function Field({
+  label,
+  suffix,
+  hint,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; suffix?: ReactNode; hint?: ReactNode }) {
   return (
     <label className="block">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-xs text-muted">{label}</span>
         {hint && <span className="num text-[11px] text-faint">{hint}</span>}
       </div>
-      <div className="flex items-center rounded-xl border border-white/10 bg-black/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-within:border-emerald/50">
+      <div className="glass-input flex items-center rounded-xl focus-within:border-emerald/60">
         <input
           {...rest}
-          inputMode="decimal"
+          inputMode={rest.inputMode ?? "decimal"}
           autoComplete="off"
           className="num w-full bg-transparent px-3 py-2.5 text-sm text-fg placeholder:text-faint focus:outline-none"
         />
@@ -111,12 +139,31 @@ export function Field({ label, suffix, hint, ...rest }: InputHTMLAttributes<HTML
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "emerald" | "amber" | "crimson" | "muted" }) {
-  const color = tone === "emerald" ? "text-emerald" : tone === "amber" ? "text-amber" : tone === "crimson" ? "text-crimson" : tone === "muted" ? "text-muted" : "text-fg";
+export function Stat({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: "emerald" | "amber" | "crimson" | "muted";
+}) {
+  const color =
+    tone === "emerald"
+      ? "text-emerald"
+      : tone === "amber"
+        ? "text-amber"
+        : tone === "crimson"
+          ? "text-crimson"
+          : tone === "muted"
+            ? "text-muted"
+            : "text-fg";
   return (
     <div className="glass-inset rounded-2xl px-3.5 py-3">
       <div className="text-[10px] uppercase tracking-[0.14em] text-faint">{label}</div>
-      <div className={cx("num mt-1 text-lg", color)}>{value}</div>
+      <div className={cx("num mt-1 text-lg font-medium", color)}>{value}</div>
       {sub && <div className="mt-0.5 text-[11px] text-muted">{sub}</div>}
     </div>
   );
@@ -138,13 +185,19 @@ export function AddressLink({ address }: { address: string }) {
   );
 }
 
-export function Notice({ tone = "neutral", children }: { tone?: "neutral" | "emerald" | "amber" | "crimson" | "sky"; children: ReactNode }) {
+export function Notice({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "emerald" | "amber" | "crimson" | "sky";
+  children: ReactNode;
+}) {
   const tones = {
-    neutral: "border-white/10 text-muted bg-white/[0.03]",
-    emerald: "border-emerald/30 bg-emerald/[0.08] text-emerald",
-    amber: "border-amber/30 bg-amber/[0.08] text-amber",
-    crimson: "border-crimson/30 bg-crimson/[0.08] text-crimson",
-    sky: "border-sky/30 bg-sky/[0.08] text-sky",
+    neutral: "border-line text-muted bg-panel",
+    emerald: "border-emerald/35 bg-emerald/10 text-emerald",
+    amber: "border-amber/35 bg-amber/10 text-amber",
+    crimson: "border-crimson/35 bg-crimson/10 text-crimson",
+    sky: "border-sky/35 bg-sky/10 text-sky",
   };
   return <div className={cx("rounded-xl border px-3 py-2 text-xs leading-relaxed backdrop-blur-md", tones[tone])}>{children}</div>;
 }
@@ -158,11 +211,11 @@ export function Stepper({ steps }: { steps: Step[] }) {
         <li
           key={s.label}
           className={cx(
-            "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
-            s.state === "done" && "border-emerald/40 text-emerald bg-emerald/[0.06]",
-            s.state === "active" && "border-amber/50 text-amber bg-amber/[0.07]",
-            s.state === "error" && "border-crimson/50 text-crimson bg-crimson/[0.07]",
-            s.state === "idle" && "border-white/10 text-faint bg-white/[0.03]",
+            "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs backdrop-blur-md",
+            s.state === "done" && "border-emerald/40 text-emerald bg-emerald/10",
+            s.state === "active" && "border-amber/50 text-amber bg-amber/10",
+            s.state === "error" && "border-crimson/50 text-crimson bg-crimson/10",
+            s.state === "idle" && "border-line text-faint bg-panel",
           )}
         >
           <span className="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[10px]">
@@ -186,7 +239,7 @@ export function Scramble({ text, className }: { text: string; className?: string
     if (reduce) return;
     let raf = 0;
     const start = performance.now();
-    const dur = 700;
+    const dur = 650;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / dur);
       const reveal = Math.floor(t * text.length);
@@ -209,9 +262,9 @@ export function Scramble({ text, className }: { text: string; className?: string
 /** Radial LTV arc. Scale 0–100%, markers at 75% max borrow and 80% liquidation. */
 export function LtvGauge({ ltv }: { ltv: number | null }) {
   const pct = ltv === null ? 0 : Math.max(0, Math.min(100, ltv));
-  const color = ltv === null ? "#6f7b8a" : ltv > 80 ? "#ff6b76" : ltv > 75 ? "#f0b429" : "#3ee0a1";
+  const color = ltv === null ? "var(--faint)" : ltv > 80 ? "var(--crimson)" : ltv > 75 ? "var(--amber)" : "var(--emerald)";
   const R = 78;
-  const C = Math.PI * R; // semicircle length
+  const C = Math.PI * R;
   const dash = (pct / 100) * C;
   const angle = (p: number) => Math.PI - (p / 100) * Math.PI;
   const tick = (p: number, len: number) => {
@@ -228,7 +281,7 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
     <div className="glass-inset rounded-2xl px-4 pb-3 pt-4">
       <div className="relative mx-auto w-full max-w-[260px]">
         <svg viewBox="0 0 200 112" className="w-full" role="img" aria-label={ltv === null ? "LTV hidden" : "LTV " + pct.toFixed(1) + "%"}>
-          <path d="M22 96 A78 78 0 0 1 178 96" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" strokeLinecap="round" />
+          <path d="M22 96 A78 78 0 0 1 178 96" fill="none" stroke="var(--gauge-track)" strokeWidth="10" strokeLinecap="round" />
           <motion.path
             d="M22 96 A78 78 0 0 1 178 96"
             fill="none"
@@ -239,16 +292,15 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
             initial={{ strokeDashoffset: C }}
             animate={{ strokeDashoffset: C - dash }}
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            style={{ filter: "drop-shadow(0 0 6px " + color + "88)" }}
           />
-          <line {...t75} stroke="#f0b429" strokeWidth="2" strokeLinecap="round" />
-          <line {...t80} stroke="#ff6b76" strokeWidth="2" strokeLinecap="round" />
-          <text x="22" y="110" fill="#6f7b8a" fontSize="8" fontFamily="var(--font-jetbrains-mono)">0%</text>
-          <text x="178" y="110" fill="#6f7b8a" fontSize="8" textAnchor="end" fontFamily="var(--font-jetbrains-mono)">100%</text>
+          <line {...t75} stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
+          <line {...t80} stroke="var(--crimson)" strokeWidth="2" strokeLinecap="round" />
+          <text x="22" y="110" fill="var(--faint)" fontSize="8" fontFamily="var(--font-jetbrains-mono)">0%</text>
+          <text x="178" y="110" fill="var(--faint)" fontSize="8" textAnchor="end" fontFamily="var(--font-jetbrains-mono)">100%</text>
         </svg>
         <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center">
           <div className="text-[10px] uppercase tracking-[0.16em] text-faint">LTV</div>
-          <div className="num text-2xl" style={{ color }}>
+          <div className="num text-2xl font-medium" style={{ color }}>
             {ltv === null ? "—" : <Scramble text={pct.toFixed(1) + "%"} />}
           </div>
         </div>

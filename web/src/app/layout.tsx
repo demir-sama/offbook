@@ -8,21 +8,28 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: [
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://offbook-eight.vercel.app"),
-  title: "OffBook: Confidential Borrowing on BNB Chain",
-  description: "Self-custodial borrowing on BNB Chain where collateral, debt, LTV and liquidation price stay encrypted onchain via Zama FHE.",
+  title: "OffBook — Confidential Borrowing on BNB Chain",
+  description:
+    "Self-custodial borrowing on BNB Chain where collateral, debt, LTV and liquidation price stay encrypted onchain via Zama FHE.",
   openGraph: {
-    title: "OffBook: Confidential Borrowing on BNB Chain",
-    description: "Self-custodial confidential borrowing on BNB Chain. Collateral, debt, LTV and liquidation price stay encrypted onchain.",
+    title: "OffBook — Confidential Borrowing on BNB Chain",
+    description:
+      "Self-custodial confidential borrowing on BNB Chain. Collateral, debt, LTV and liquidation price stay encrypted onchain.",
     url: "https://offbook-eight.vercel.app",
     siteName: "OffBook",
     type: "website",
   },
-  twitter: { card: "summary_large_image", title: "OffBook: Confidential Borrowing on BNB Chain" },
+  twitter: { card: "summary_large_image", title: "OffBook — Confidential Borrowing on BNB Chain" },
 };
+
+const themeInitScript = `(function(){try{var t=localStorage.getItem('offbook-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.setAttribute('data-theme','dark');}}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={spaceGrotesk.variable + " " + jetbrains.variable + " h-full antialiased"}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={spaceGrotesk.variable + " " + jetbrains.variable + " h-full antialiased"}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full">
         <div className="ambient" aria-hidden="true">
           <div className="orb orb-gold" />

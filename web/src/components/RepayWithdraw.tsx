@@ -141,7 +141,8 @@ export function RepayWithdraw() {
       {!mine && <Notice>Decrypt your position on the dashboard for exact previews and post-transaction verification.</Notice>}
       {locked && <Notice tone="amber">A liquidation check is pending for your position; repay and withdraw are locked until it settles.</Notice>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel eyebrow="F3" title="Repay cUSDCMock">
+        <Panel eyebrow="F3" title="Repay cUSDCMock"
+          subtitle="Reduce your encrypted debt balance privately.">
           <div className="space-y-4">
             <Field
               label="Repay amount"
@@ -167,7 +168,8 @@ export function RepayWithdraw() {
           </div>
         </Panel>
 
-        <Panel eyebrow="F3" title="Withdraw cWBNB">
+        <Panel eyebrow="F3" title="Withdraw cWBNB"
+          subtitle="Withdraw collateral while keeping your encrypted LTV at or below 75%.">
           <div className="space-y-4">
             <Field
               label="Withdraw amount"
