@@ -1,23 +1,19 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useId } from "react";
+import { APPLE_EASE, APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
-
-const SPRING = { type: "spring", stiffness: 460, damping: 30, mass: 0.8 } as const;
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /**
- * Custom morphing Sun <-> Crescent Moon.
- * The crescent is carved by sliding a circular mask cut-out across the disc,
- * while the eight rays scale and rotate away as the moon forms.
+ * Morphing Sun <-> Crescent Moon icon inside the liquid-glass sliding thumb.
  */
 function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }) {
   const rawId = useId();
   const maskId = "tsm-" + rawId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const t = reduce ? { duration: 0 } : { duration: 0.5, ease: EASE };
+  const t = reduce ? { duration: 0 } : { duration: 0.36, ease: APPLE_EASE };
 
   return (
     <motion.svg
@@ -28,13 +24,12 @@ function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }
       className="theme-switch-icon"
       initial={false}
       animate={{ rotate: isLight ? 0 : -28, color: isLight ? "#d98a06" : "#bff5df" }}
-      transition={reduce ? { duration: 0 } : SPRING}
+      transition={reduce ? { duration: 0 } : APPLE_SPRING}
       style={{ overflow: "visible" }}
     >
       <defs>
         <mask id={maskId} maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32">
           <rect x="-4" y="-4" width="32" height="32" fill="#fff" />
-          {/* Cut-out circle: parked off-disc for the sun, slides in to carve the crescent. */}
           <motion.circle
             r={5.1}
             fill="#000"
@@ -50,7 +45,6 @@ function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }
         </radialGradient>
       </defs>
 
-      {/* Sun rays */}
       <motion.g
         initial={false}
         animate={{ rotate: isLight ? 0 : 70, scale: isLight ? 1 : 0.35, opacity: isLight ? 1 : 0 }}
@@ -72,7 +66,6 @@ function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }
         ))}
       </motion.g>
 
-      {/* Core disc: full sun in light mode, crescent in dark mode */}
       <motion.circle
         cx={12}
         cy={12}
@@ -89,7 +82,7 @@ function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }
 export function ThemeSwitch() {
   const { theme, toggle } = useTheme();
   const isLight = theme === "light";
-  const reduce = useReducedMotion() ?? false;
+  const reduce = usePrefersReducedMotion();
 
   return (
     <motion.button
@@ -100,9 +93,8 @@ export function ThemeSwitch() {
       title={isLight ? "Switch to dark mode" : "Switch to light mode"}
       onClick={(e) => toggle(e)}
       suppressHydrationWarning
-      whileTap={reduce ? undefined : { scale: 0.94 }}
-      whileHover={reduce ? undefined : { scale: 1.03 }}
-      transition={SPRING}
+      whileTap={reduce ? undefined : { scale: 0.97 }}
+      transition={APPLE_TAP_SPRING}
       className="theme-switch"
       data-state={isLight ? "light" : "dark"}
     >
@@ -112,7 +104,7 @@ export function ThemeSwitch() {
         className="theme-switch-sky theme-switch-night"
         initial={false}
         animate={{ opacity: isLight ? 0 : 1 }}
-        transition={{ duration: reduce ? 0 : 0.38, ease: EASE }}
+        transition={{ duration: reduce ? 0 : 0.32, ease: APPLE_EASE }}
       >
         <span className="theme-switch-moon-tint" />
         <span className="theme-switch-star theme-switch-star-1" />
@@ -124,14 +116,13 @@ export function ThemeSwitch() {
         className="theme-switch-sky theme-switch-day"
         initial={false}
         animate={{ opacity: isLight ? 1 : 0 }}
-        transition={{ duration: reduce ? 0 : 0.38, ease: EASE }}
+        transition={{ duration: reduce ? 0 : 0.32, ease: APPLE_EASE }}
       >
         <span className="theme-switch-sun-sheen" />
         <span className="theme-switch-cloud theme-switch-cloud-1" />
         <span className="theme-switch-cloud theme-switch-cloud-2" />
       </motion.span>
 
-      {/* Specular top rim */}
       <span aria-hidden="true" className="theme-switch-rim" />
 
       {/* Sliding liquid-glass thumb */}
@@ -140,7 +131,7 @@ export function ThemeSwitch() {
         className="theme-switch-thumb"
         initial={false}
         animate={{ x: isLight ? 32 : 0 }}
-        transition={reduce ? { duration: 0 } : SPRING}
+        transition={reduce ? { duration: 0 } : APPLE_SPRING}
       >
         <span className="theme-switch-thumb-dome" />
         <SunMoonMorph isLight={isLight} reduce={reduce} />

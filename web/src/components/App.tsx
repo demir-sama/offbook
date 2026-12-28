@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { APPLE_EASE, APPLE_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { ArrowLeft } from "lucide-react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -32,7 +33,7 @@ export function App() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab");
   const [tab, setTab] = useState<TabId>(isTab(initialTab) ? initialTab : "dashboard");
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -75,7 +76,7 @@ export function App() {
                     {active && (
                       <motion.span
                         layoutId="vault-tab-pill"
-                        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+                        transition={reduce ? { duration: 0 } : APPLE_SPRING}
                         className="glass-pill-active absolute inset-0 rounded-xl sm:rounded-full"
                       />
                     )}
@@ -88,10 +89,10 @@ export function App() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={tab}
-                initial={reduce ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, filter: "blur(8px)" }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, filter: "blur(4px)" }}
+                transition={reduce ? { duration: 0.16, ease: APPLE_EASE } : APPLE_SPRING}
               >
                 {tab === "dashboard" && <SplitDashboard />}
                 {tab === "borrow" && <DepositBorrow />}

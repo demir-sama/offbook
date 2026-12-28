@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { wagmiConfig } from "@/lib/wagmi";
 import { TxLogProvider } from "@/lib/tx-log";
 import { SessionProvider } from "@/lib/session";
+import { APPLE_SPRING } from "@/lib/motion";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { WalletModalProvider } from "@/components/WalletModal";
 
@@ -24,16 +26,18 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeProvider>
-      <WagmiProvider config={wagmiConfig}>
-        <QueryClientProvider client={queryClient}>
-          <TxLogProvider>
-            <SessionProvider>
-              <WalletModalProvider>{children}</WalletModalProvider>
-            </SessionProvider>
-          </TxLogProvider>
-        </QueryClientProvider>
-      </WagmiProvider>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user" transition={APPLE_SPRING}>
+      <ThemeProvider>
+        <WagmiProvider config={wagmiConfig}>
+          <QueryClientProvider client={queryClient}>
+            <TxLogProvider>
+              <SessionProvider>
+                <WalletModalProvider>{children}</WalletModalProvider>
+              </SessionProvider>
+            </TxLogProvider>
+          </QueryClientProvider>
+        </WagmiProvider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }

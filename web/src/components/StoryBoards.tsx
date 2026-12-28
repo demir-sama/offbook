@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { ContentBoard, RevealHeadline, RotatingAccentPhrase } from "./KineticText";
+import { motion } from "motion/react";
+import { APPLE_TAP_SPRING } from "@/lib/motion";
+import { ContentBoard, RevealHeadline, RotatingAccentPhrase, StaggerItem } from "./KineticText";
 import { Badge, Button } from "./ui";
 import { CrashSimulator } from "./CrashSimulator";
 
@@ -173,12 +175,14 @@ export function HeroBoard({
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link
-            href="/app"
-            className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition hover:brightness-105"
-          >
-            Open App <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex">
+            <Link
+              href="/app"
+              className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition-[filter] hover:brightness-105"
+            >
+              Open App <ArrowRight className="h-5 w-5 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:translate-x-0.5" />
+            </Link>
+          </motion.span>
           <Button size="lg" variant="secondary" onClick={onScrollHowItWorks}>
             See How It Works <ArrowDownRight className="h-5 w-5" />
           </Button>
@@ -187,11 +191,13 @@ export function HeroBoard({
 
       {/* 3 Spacious Readable Pillar Cards */}
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {HERO_PILLARS.map((item) => (
-          <div key={item.title} className="glass-inset rounded-2xl p-5">
-            <div className={`display text-lg font-semibold sm:text-xl ${item.accent}`}>{item.title}</div>
-            <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">{item.body}</p>
-          </div>
+        {HERO_PILLARS.map((item, idx) => (
+          <StaggerItem key={item.title} index={idx}>
+            <div className="glass-inset glass-lift h-full rounded-2xl p-5">
+              <div className={`display text-lg font-semibold sm:text-xl ${item.accent}`}>{item.title}</div>
+              <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">{item.body}</p>
+            </div>
+          </StaggerItem>
         ))}
       </div>
 
@@ -240,23 +246,25 @@ export function ProblemBoard() {
         </div>
 
         <div className="grid gap-4 lg:col-span-7">
-          {PROBLEM_CARDS.map((card) => {
+          {PROBLEM_CARDS.map((card, idx) => {
             const Icon = card.icon;
             return (
-              <div key={card.title} className="glass-inset rounded-2xl p-5 sm:p-6">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber/30 bg-amber/10 text-amber">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="num text-xs font-medium uppercase tracking-[0.14em] text-faint">
-                      {card.tag}
+              <StaggerItem key={card.title} index={idx}>
+                <div className="glass-inset glass-lift h-full rounded-2xl p-5 sm:p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber/30 bg-amber/10 text-amber">
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="display text-lg font-semibold text-fg sm:text-xl">{card.title}</h3>
-                    <p className="text-sm leading-[1.68] text-muted sm:text-[16px]">{card.body}</p>
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="num text-xs font-medium uppercase tracking-[0.14em] text-faint">
+                        {card.tag}
+                      </div>
+                      <h3 className="display text-lg font-semibold text-fg sm:text-xl">{card.title}</h3>
+                      <p className="text-sm leading-[1.68] text-muted sm:text-[16px]">{card.body}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </StaggerItem>
             );
           })}
         </div>
@@ -289,10 +297,11 @@ export function HowItWorksBoard() {
 
       {/* 4 Layered Story Cards */}
       <div className="mt-8 grid gap-5 md:grid-cols-2">
-        {HOW_STEPS.map((step) => {
+        {HOW_STEPS.map((step, idx) => {
           const Icon = step.icon;
           return (
-            <div key={step.num} className="glass-inset flex flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6">
+            <StaggerItem key={step.num} index={idx}>
+              <div className="glass-inset glass-lift flex h-full flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="num inline-flex items-center gap-2 rounded-full border border-emerald/30 bg-emerald/10 px-3 py-1 text-xs font-semibold tracking-[0.12em] text-emerald">
@@ -320,7 +329,8 @@ export function HowItWorksBoard() {
                   ))}
                 </div>
               </div>
-            </div>
+              </div>
+            </StaggerItem>
           );
         })}
       </div>
@@ -353,7 +363,7 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <Link
           href="/about"
-          className="glass-inset group flex flex-col justify-between gap-4 rounded-2xl p-5 transition-colors hover:border-linestrong sm:p-6"
+          className="glass-inset glass-lift group flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6"
         >
           <div className="space-y-2">
             <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-gold">Mission</div>
@@ -369,7 +379,7 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
 
         <Link
           href="/docs"
-          className="glass-inset group flex flex-col justify-between gap-4 rounded-2xl p-5 transition-colors hover:border-linestrong sm:p-6"
+          className="glass-inset glass-lift group flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6"
         >
           <div className="space-y-2">
             <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-sky">Technical Deep Dive</div>
@@ -385,7 +395,7 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
 
         <Link
           href="/security"
-          className="glass-inset group flex flex-col justify-between gap-4 rounded-2xl p-5 transition-colors hover:border-linestrong sm:p-6"
+          className="glass-inset glass-lift group flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6"
         >
           <div className="space-y-2">
             <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-emerald">Verification</div>
@@ -408,12 +418,14 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
             Grab free test tokens, deposit, borrow, and see for yourself that bots only ever see locked codes.
           </p>
         </div>
-        <Link
-          href="/app"
-          className="group inline-flex min-h-[52px] flex-none items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition hover:brightness-105"
-        >
-          Open App <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex flex-none">
+          <Link
+            href="/app"
+            className="group inline-flex min-h-[52px] flex-none items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition-[filter] hover:brightness-105"
+          >
+            Open App <ArrowRight className="h-5 w-5 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:translate-x-0.5" />
+          </Link>
+        </motion.span>
       </div>
     </ContentBoard>
   );

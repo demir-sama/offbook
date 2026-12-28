@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, EyeOff, Lock, RefreshCw, ShieldAlert, Sparkles, Wallet } from "lucide-react";
 import { useConnection } from "wagmi";
 import { useWalletModal } from "./WalletModal";
+import { ScrollScaleVisual } from "./KineticText";
 import { useProtocolData, useWalletState, useVaultActivity } from "@/lib/use-offbook";
 import { useSession } from "@/lib/session";
 import { useTxLog } from "@/lib/tx-log";
@@ -80,7 +81,7 @@ export function PrivateView() {
             <span className="text-xs text-muted">Ready to open your own encrypted vault?</span>
             <Button
               variant="primary"
-              onClick={walletModal.open}
+              onClick={(e) => walletModal.open(e.currentTarget)}
             >
               <Wallet className="h-3.5 w-3.5" /> Connect Wallet
             </Button>
@@ -210,10 +211,7 @@ export function PublicView() {
             {isConnected ? "Scanner feed · live wallet" : "Scanner feed · example preview"}
           </span>
           <span className="num flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-crimson">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-crimson" />
-            </span>
+            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-crimson" />
             Watching
           </span>
         </div>
@@ -334,9 +332,11 @@ export function PublicView() {
 
 export function SplitDashboard() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <PrivateView />
-      <PublicView />
-    </div>
+    <ScrollScaleVisual>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <PrivateView />
+        <PublicView />
+      </div>
+    </ScrollScaleVisual>
   );
 }

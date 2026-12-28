@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { APPLE_LARGE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { txUrl, addressUrl } from "@/lib/deployments";
 import { shortHex, shortAddress } from "@/lib/math";
 
@@ -30,9 +31,9 @@ export function Panel({
   return (
     <section
       className={cx(
-        "glass overflow-hidden rounded-[24px]",
+        "glass glass-lift overflow-hidden rounded-[24px]",
         tone === "warm" && "glass-warm",
-        tone === "smoked" && "glass-smoked scanline",
+        tone === "smoked" && "glass-smoked",
         className,
       )}
     >
@@ -62,7 +63,11 @@ export function Button({
   children,
   disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onDrag" | "onDragStart" | "onDragEnd" | "onAnimationStart"> & {
+  variant?: Variant;
+  size?: Size;
+  loading?: boolean;
+}) {
   const styles: Record<Variant, string> = {
     primary:
       "border-emerald/50 text-[#03140c] bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_8px_24px_-10px_rgba(62,224,161,0.65)] hover:brightness-105",
@@ -76,12 +81,15 @@ export function Button({
     md: "min-h-[44px] px-4 py-2.5 text-sm sm:text-[15px]",
     lg: "min-h-[50px] px-6 py-3 text-base",
   };
+  const isDisabled = Boolean(disabled || loading);
   return (
-    <button
+    <motion.button
       {...rest}
-      disabled={disabled || loading}
+      disabled={isDisabled}
+      whileTap={isDisabled ? undefined : { scale: 0.97 }}
+      transition={APPLE_TAP_SPRING}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-full border font-medium transition-[filter,background-color,border-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45",
+        "inline-flex items-center justify-center gap-2 rounded-full border font-medium transition-[filter,background-color,border-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-45",
         sizes[size],
         styles[variant],
         className,
@@ -89,7 +97,7 @@ export function Button({
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
-    </button>
+    </motion.button>
   );
 }
 
@@ -247,7 +255,7 @@ const GLYPHS = "0123456789abcdef";
 
 /** Scrambles ciphertext glyphs, then resolves to the plaintext value once. */
 export function Scramble({ text, className }: { text: string; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const [shown, setShown] = useState(text);
   const frame = useRef(0);
   useEffect(() => {
@@ -306,7 +314,7 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
             strokeDasharray={C}
             initial={{ strokeDashoffset: C }}
             animate={{ strokeDashoffset: C - dash }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+            transition={APPLE_LARGE_SPRING}
           />
           <line {...t75} stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
           <line {...t80} stroke="var(--crimson)" strokeWidth="2" strokeLinecap="round" />

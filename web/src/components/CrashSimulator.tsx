@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { motion, useSpring, useTransform } from "motion/react";
+import { APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
+import { ScrollScaleVisual } from "./KineticText";
 import { ArrowRight, Eye, EyeOff, TrendingDown } from "lucide-react";
 
 const COLLATERAL_BNB = 2;
@@ -19,12 +21,11 @@ const PRESETS = [
 ] as const;
 
 function AnimatedNumber({ value, digits = 1, prefix = "", suffix = "" }: { value: number; digits?: number; prefix?: string; suffix?: string }) {
-  const reduce = useReducedMotion() ?? false;
-  const spring = useSpring(value, { stiffness: 140, damping: 22, mass: 0.6 });
+  const reduce = usePrefersReducedMotion();
+  const spring = useSpring(value, APPLE_SPRING);
   spring.set(value);
   const text = useTransform(spring, (v) => prefix + v.toFixed(digits) + suffix);
-  if (reduce) return <span>{prefix + value.toFixed(digits) + suffix}</span>;
-  return <motion.span>{text}</motion.span>;
+  return <motion.span>{reduce ? prefix + value.toFixed(digits) + suffix : text}</motion.span>;
 }
 
 function SimGauge({ ltv }: { ltv: number }) {
@@ -56,7 +57,7 @@ function SimGauge({ ltv }: { ltv: number }) {
           strokeDasharray={C}
           initial={false}
           animate={{ strokeDashoffset: C - dash }}
-          transition={{ type: "spring", stiffness: 120, damping: 20 }}
+          transition={APPLE_SPRING}
           style={{ filter: `drop-shadow(0 0 6px ${color})` }}
         />
         <line {...tick(75)} stroke="var(--amber)" strokeWidth="2" strokeLinecap="round" />
@@ -88,7 +89,7 @@ function RedactedRow({ label, value }: { label: string; value: string }) {
 
 export function CrashSimulator() {
   const [price, setPrice] = useState(START_PRICE);
-  const reduce = useReducedMotion() ?? false;
+  const reduce = usePrefersReducedMotion();
 
   const collateralUsd = COLLATERAL_BNB * price;
   const ltv = (DEBT_USD / collateralUsd) * 100;
@@ -103,7 +104,7 @@ export function CrashSimulator() {
   const sliderPct = ((START_PRICE - price) / (START_PRICE - MIN_PRICE)) * 100;
 
   return (
-    <div id="crash-simulator" className="crash-sim mt-7 rounded-[24px] border border-gold/30 bg-gold/[0.05] p-5 sm:p-7">
+    <ScrollScaleVisual className="mt-7"><div id="crash-simulator" className="crash-sim glass-lift rounded-[24px] border border-gold/30 bg-gold/[0.05] p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/35 bg-gold/15 text-gold">
@@ -157,11 +158,13 @@ export function CrashSimulator() {
           {PRESETS.map((p) => {
             const active = price === p.price;
             return (
-              <button
+              <motion.button
                 key={p.price}
                 type="button"
                 onClick={() => setPrice(p.price)}
                 aria-pressed={active}
+                whileTap={{ scale: 0.97 }}
+                transition={APPLE_TAP_SPRING}
                 className={
                   "num relative min-h-[40px] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors " +
                   (active ? "border-gold/60 text-fg" : "border-line text-muted hover:border-linestrong hover:text-fg")
@@ -170,12 +173,12 @@ export function CrashSimulator() {
                 {active && (
                   <motion.span
                     layoutId="crash-preset-pill"
-                    transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+                    transition={reduce ? { duration: 0 } : APPLE_SPRING}
                     className="glass-pill-active absolute inset-0 rounded-full"
                   />
                 )}
                 <span className="relative z-10">{p.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -183,7 +186,7 @@ export function CrashSimulator() {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         {/* What you see */}
-        <div className="glass-warm rounded-[22px] border border-line p-5 sm:p-6">
+        <div className="glass-warm glass-lift rounded-[22px] border border-line p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-fg">
               <Eye className="h-5 w-5 text-gold" />
@@ -218,7 +221,7 @@ export function CrashSimulator() {
         </div>
 
         {/* What bots see */}
-        <div className="glass-smoked scanline relative overflow-hidden rounded-[22px] border border-line p-5 sm:p-6">
+        <div className="glass-smoked glass-lift relative overflow-hidden rounded-[22px] border border-line p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-fg">
               <EyeOff className="h-5 w-5 text-sky" />
@@ -272,5 +275,6 @@ export function CrashSimulator() {
         </div>
       </div>
     </div>
+    </ScrollScaleVisual>
   );
 }

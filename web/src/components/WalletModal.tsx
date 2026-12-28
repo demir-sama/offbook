@@ -11,13 +11,20 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, type PanInfo } from "motion/react";
 import { useConnect, useConnectors, type Connector } from "wagmi";
 import { Check, Copy, ExternalLink, Smartphone, Wallet, X } from "lucide-react";
 import { walletConnectEnabled } from "@/lib/wagmi";
+import { APPLE_DRAG_SPRING, APPLE_EASE, APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { Button, cx } from "./ui";
 
-type WalletModalCtx = { open: () => void; close: () => void; isOpen: boolean };
+type OriginPoint = { dx: number; dy: number } | null;
+
+type WalletModalCtx = {
+  open: (triggerEl?: HTMLElement | null) => void;
+  close: () => void;
+  isOpen: boolean;
+};
 const Ctx = createContext<WalletModalCtx>({ open: () => {}, close: () => {}, isOpen: false });
 
 export function useWalletModal() {
@@ -26,13 +33,30 @@ export function useWalletModal() {
 
 export function WalletModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
-  const open = useCallback(() => setOpen(true), []);
+  const [origin, setOrigin] = useState<OriginPoint>(null);
+
+  const open = useCallback((triggerEl?: HTMLElement | null) => {
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function" && typeof window !== "undefined") {
+      const rect = triggerEl.getBoundingClientRect();
+      const cxTrigger = rect.left + rect.width / 2;
+      const cyTrigger = rect.top + rect.height / 2;
+      setOrigin({
+        dx: cxTrigger - window.innerWidth / 2,
+        dy: cyTrigger - window.innerHeight / 2,
+      });
+    } else {
+      setOrigin(null);
+    }
+    setOpen(true);
+  }, []);
+
   const close = useCallback(() => setOpen(false), []);
   const value = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen]);
+
   return (
     <Ctx.Provider value={value}>
       {children}
-      <WalletModal key={isOpen ? "open" : "closed"} open={isOpen} onClose={close} />
+      <WalletModal open={isOpen} origin={origin} onClose={close} />
     </Ctx.Provider>
   );
 }
@@ -42,6 +66,22 @@ const noopSubscribe = () => () => {};
 /** SSR-safe read of browser-only values. */
 function useIsClient() {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+function subscribeCompactViewport(cb: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mql = window.matchMedia("(max-width: 639px)");
+  mql.addEventListener("change", cb);
+  return () => mql.removeEventListener("change", cb);
+}
+
+function getCompactViewportSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 639px)").matches;
+}
+
+function useIsCompactViewport() {
+  return useSyncExternalStore(subscribeCompactViewport, getCompactViewportSnapshot, () => false);
 }
 
 function currentDappTarget() {
@@ -132,26 +172,43 @@ function Row({
     "wallet-row group flex w-full min-h-[64px] items-center gap-3.5 rounded-2xl border border-line px-3.5 py-3 transition-colors hover:border-linestrong disabled:opacity-60";
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={cls} onClick={onClick}>
+      <motion.a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cls}
+        onClick={onClick}
+        whileTap={{ scale: 0.985 }}
+        transition={APPLE_TAP_SPRING}
+      >
         {inner}
-      </a>
+      </motion.a>
     );
   }
   return (
-    <button type="button" className={cls} onClick={onClick} disabled={disabled}>
+    <motion.button
+      type="button"
+      className={cls}
+      onClick={onClick}
+      disabled={disabled}
+      whileTap={disabled ? undefined : { scale: 0.985 }}
+      transition={APPLE_TAP_SPRING}
+    >
       {inner}
-    </button>
+    </motion.button>
   );
 }
 
-function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginPoint; onClose: () => void }) {
   const isClient = useIsClient();
-  const reduce = useReducedMotion() ?? false;
+  const isCompact = useIsCompactViewport();
+  const reduce = usePrefersReducedMotion();
   const connectors = useConnectors();
   const { connectAsync, isPending } = useConnect();
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pendingUid, setPendingUid] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -167,6 +224,12 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     };
   }, [open, onClose]);
 
+  const handleClose = useCallback(() => {
+    setError(null);
+    setPendingUid(null);
+    setDragging(false);
+    onClose();
+  }, [onClose]);
 
   const detected = useMemo(
     () => connectors.filter((c) => c.type === "injected" && c.id !== "injected"),
@@ -188,7 +251,8 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
 
   // Other detected wallets (exclude MetaMask which gets its own pinned row)
   const others = detected.filter((c) => !(c.id === "io.metamask" || /metamask/i.test(c.name)));
-  const showGenericInjected = detected.length === 0 && isClient && Boolean((window as unknown as { ethereum?: unknown }).ethereum) && !metaMaskDetected;
+  const showGenericInjected =
+    detected.length === 0 && isClient && Boolean((window as unknown as { ethereum?: unknown }).ethereum) && !metaMaskDetected;
 
   async function doConnect(connector: Connector | undefined) {
     if (!connector) return;
@@ -196,7 +260,7 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     setPendingUid(connector.uid);
     try {
       await connectAsync({ connector });
-      onClose();
+      handleClose();
     } catch (e) {
       const msg = e instanceof Error ? e.message.split("\n")[0]! : "Connection failed";
       setError(/rejected|denied/i.test(msg) ? "Connection request was cancelled in the wallet." : msg);
@@ -215,7 +279,52 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     }
   }
 
+  function handleSheetDragEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+    setDragging(false);
+    if (info.offset.y > 90 || info.velocity.y > 450) {
+      handleClose();
+    }
+  }
+
   if (!isClient) return null;
+
+  const dx = origin?.dx ?? 0;
+  const dy = origin?.dy ?? 0;
+
+  const desktopMotionProps = reduce
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.16, ease: APPLE_EASE },
+      }
+    : {
+        initial: { opacity: 0, scale: 0.86, x: dx * 0.35, y: dy * 0.35, filter: "blur(6px)" },
+        animate: { opacity: 1, scale: 1, x: 0, y: 0, filter: "blur(0px)" },
+        exit: { opacity: 0, scale: 0.88, x: dx * 0.35, y: dy * 0.35, filter: "blur(4px)" },
+        transition: APPLE_SPRING,
+      };
+
+  const mobileSheetMotionProps = reduce
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.16, ease: APPLE_EASE },
+      }
+    : {
+        drag: "y" as const,
+        dragConstraints: { top: 0 },
+        dragElastic: { top: 0.14, bottom: 0.45 },
+        dragSnapToOrigin: true,
+        dragTransition: { bounceStiffness: 320, bounceDamping: 24 },
+        onDragStart: () => setDragging(true),
+        onDragEnd: handleSheetDragEnd,
+        initial: { y: "100%", opacity: 0.92 },
+        animate: { y: 0, opacity: 1 },
+        exit: { y: "100%", opacity: 0.85 },
+        transition: dragging ? APPLE_DRAG_SPRING : APPLE_SPRING,
+      };
 
   return createPortal(
     <AnimatePresence>
@@ -225,24 +334,32 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : 0.2 }}
+          transition={{ duration: reduce ? 0.12 : 0.22, ease: APPLE_EASE }}
         >
           <button
             type="button"
             aria-label="Close wallet chooser"
             className="absolute inset-0 bg-black/55 backdrop-blur-md"
-            onClick={onClose}
+            onClick={handleClose}
           />
           <motion.div
+            key={isCompact ? "sheet" : "dialog"}
             role="dialog"
             aria-modal="true"
             aria-labelledby="wallet-modal-title"
-            initial={reduce ? false : { opacity: 0, y: 28, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? undefined : { opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="wallet-modal glass relative z-10 max-h-[92vh] w-full max-w-[460px] overflow-y-auto rounded-t-[28px] p-5 sm:rounded-[28px] sm:p-6"
+            data-presentation={isCompact ? "sheet" : "modal"}
+            {...(isCompact ? mobileSheetMotionProps : desktopMotionProps)}
+            className={cx(
+              "wallet-modal glass relative z-10 max-h-[90vh] w-full max-w-[460px] overflow-y-auto p-5 sm:p-6",
+              isCompact ? "rounded-t-[28px] touch-pan-x pb-7" : "rounded-[28px]",
+            )}
           >
+            {isCompact && (
+              <div className="mb-3 flex justify-center" aria-hidden="true">
+                <span className="h-1.5 w-11 rounded-full bg-linestrong" />
+              </div>
+            )}
+
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">Connect a wallet</div>
@@ -255,14 +372,16 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
                     : "Pick an installed wallet, or continue with Coinbase Wallet."}
                 </p>
               </div>
-              <button
+              <motion.button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="Close"
+                whileTap={{ scale: 0.94 }}
+                transition={APPLE_TAP_SPRING}
                 className="glass-btn-secondary inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border text-muted hover:text-fg"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </motion.button>
             </div>
 
             <div className="mt-5 space-y-2.5">
