@@ -26,7 +26,7 @@ export function Header() {
   const { disconnect } = useDisconnect();
   const { switchToBscTestnet, isPending: switching } = useSwitchToBscTestnet();
   const walletModal = useWalletModal();
-  const { lang, toggleLang, t } = useLanguage();
+  const { t } = useLanguage();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sound = useSound();
@@ -51,19 +51,19 @@ export function Header() {
     <>
       <header
         className={cx(
-          "sticky top-0 z-30 px-3 transition-[padding] duration-300 ease-[var(--apple-ease)] sm:px-4",
+          "sticky top-0 z-30 px-3 transition-[padding] duration-300 ease-[var(--apple-ease)] sm:px-6",
           scrolled ? "pt-2" : "pt-3",
         )}
       >
         <div
           className={cx(
-            "glass-header mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-2xl px-3 sm:gap-3 sm:px-5",
+            "glass-header mx-auto flex min-h-[56px] w-full min-w-0 max-w-7xl items-center justify-between gap-2 rounded-2xl px-3 sm:min-h-[64px] sm:gap-3 sm:px-5",
             scrolled ? "glass-header-scrolled py-1.5" : "py-2.5 sm:py-3",
           )}
         >
           {/* Left: Brand Logo */}
-          <div className="flex shrink-0 items-center gap-2.5">
-            <Link href="/" className="group flex items-center gap-2.5 focus:outline-none">
+          <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+            <Link href="/" className="group flex items-center gap-2 focus:outline-none sm:gap-2.5">
               <OffBookMark size={scrolled ? 28 : 32} />
               <OffBookWordmark />
             </Link>
@@ -96,18 +96,8 @@ export function Header() {
           </nav>
 
           {/* Right: Language + Theme + App/Wallet CTA + Corner Sidebar Toggle */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
             <div className="hidden sm:inline-flex"><LanguageSwitch layoutScope="header" /></div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              transition={APPLE_TAP_SPRING}
-              onClick={() => toggleLang()}
-              aria-label="Toggle language"
-              className="num inline-flex h-[38px] cursor-pointer items-center justify-center rounded-full border border-line bg-panel px-2.5 text-xs font-semibold text-fg sm:hidden"
-            >
-              {lang === "en" ? "中文" : "EN"}
-            </motion.button>
             <motion.button
               type="button"
               data-sound="custom"
@@ -127,7 +117,7 @@ export function Header() {
             >
               {sound.enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </motion.button>
-            <ThemeSwitch />
+            <div className="hidden sm:inline-flex"><ThemeSwitch /></div>
 
             {inApp && (
               <span
@@ -169,7 +159,7 @@ export function Header() {
                     <span className="num">{shortAddress(address)}</span>
                   </Button>
                 )}
-                <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="hidden sm:inline-flex">
+                <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex shrink-0">
                   <Link
                     href="/app"
                     className="group inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-3 py-1.5 text-xs font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_26px_-12px_rgba(62,224,161,0.8)] transition-[filter] hover:brightness-105 sm:min-h-[40px] sm:px-4 sm:text-sm"
@@ -193,7 +183,7 @@ export function Header() {
               }}
               aria-label={t.nav.menu}
               aria-expanded={sidebarOpen}
-              className="inline-flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border border-line bg-panel text-fg transition-colors hover:border-line-strong sm:h-[40px] sm:w-[40px]"
+              className="inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-panel text-fg transition-colors hover:border-line-strong"
             >
               {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </motion.button>

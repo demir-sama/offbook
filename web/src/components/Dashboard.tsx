@@ -274,7 +274,7 @@ export function PublicView() {
           {activity.data && activity.data.length > 0 && (
             <ul className="scanner-box mb-2 divide-y divide-line rounded-xl">
               {activity.data.slice(0, 6).map((e, i) => (
-                <li key={e.hash + i} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <li key={e.hash + i} className="flex flex-col gap-1 px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:py-2">
                   <span className="text-muted">
                     {e.label}
                     {e.borrower && address && e.borrower.toLowerCase() === address.toLowerCase()
@@ -283,9 +283,9 @@ export function PublicView() {
                         ? ` · ${shortHex(e.borrower, 6, 4)}`
                         : ""}
                   </span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 whitespace-nowrap">
                     <span className="num text-faint">#{e.block.toString()}</span>
-                    <TxLink hash={e.hash} />
+                    <TxLink hash={e.hash} label={shortHex(e.hash, 8, 6)} />
                   </span>
                 </li>
               ))}

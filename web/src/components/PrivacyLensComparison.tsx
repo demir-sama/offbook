@@ -147,7 +147,7 @@ export function PrivacyLensComparison() {
         <div
           role="tablist"
           aria-label={c.label}
-          className="inline-flex w-full shrink-0 rounded-full border border-line bg-panel/80 p-1.5 backdrop-blur-md sm:w-auto"
+          className="grid w-full shrink-0 grid-cols-2 rounded-[22px] border border-line bg-panel/80 p-1.5 backdrop-blur-md sm:inline-flex sm:w-auto sm:rounded-full"
         >
           {(["public", "private"] as const).map((tab) => {
             const active = mode === tab;
@@ -162,7 +162,7 @@ export function PrivacyLensComparison() {
                 transition={APPLE_TAP_SPRING}
                 onClick={() => selectMode(tab)}
                 className={cx(
-                  "relative flex-1 cursor-pointer rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:flex-initial sm:px-5 sm:text-sm",
+                  "relative flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-full px-2 py-2.5 text-center text-xs font-semibold leading-tight transition-colors sm:flex-initial sm:px-5 sm:text-sm",
                   active ? "text-fg" : "text-muted hover:text-fg",
                 )}
               >
@@ -178,7 +178,7 @@ export function PrivacyLensComparison() {
                     )}
                   />
                 )}
-                <span className="relative z-10 inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <span className="relative z-10 inline-flex items-center justify-center gap-1.5 text-balance sm:gap-2 sm:whitespace-nowrap">
                   {tab === "private" ? (
                     <ShieldCheck className={cx("h-4 w-4", active ? "text-emerald" : "text-muted")} />
                   ) : (

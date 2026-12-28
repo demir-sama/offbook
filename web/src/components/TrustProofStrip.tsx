@@ -103,7 +103,7 @@ export function TrustProofStrip({ stats }: { stats: LiveStats | null }) {
   const c = COPY[lang];
 
   return (
-    <section aria-label={c.ariaLabel} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label={c.ariaLabel} className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
       {c.items.map((item, idx) => {
         const Icon = item.icon;
         const caption =
@@ -116,22 +116,22 @@ export function TrustProofStrip({ stats }: { stats: LiveStats | null }) {
         const inner = (
           <div
             className={cx(
-              "glass glass-lift group flex h-full items-start justify-between gap-3 rounded-[22px] px-5 py-4 transition-colors",
+              "glass glass-lift group flex h-full flex-col items-start justify-between gap-2.5 rounded-[20px] p-3.5 transition-colors sm:flex-row sm:gap-3 sm:rounded-[22px] sm:p-4",
               item.href && "hover:border-linestrong",
             )}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className={cx("h-2 w-2 shrink-0 rounded-full", item.dot)} />
-                <span className={cx("display truncate text-[15px] font-semibold tracking-tight sm:text-base", item.tone)}>
+                <span className={cx("display text-[13px] font-semibold leading-snug tracking-tight sm:truncate sm:text-base", item.tone)}>
                   {item.value}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted sm:text-[13px]">
+              <p className="mt-1 text-[11.5px] leading-snug text-muted sm:mt-1.5 sm:text-[13px] sm:leading-relaxed">
                 {caption}
               </p>
             </div>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-panel/70 text-muted transition-colors group-hover:border-linestrong group-hover:text-fg">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-panel/70 text-muted transition-colors group-hover:border-linestrong group-hover:text-fg sm:flex">
               {item.href ? (
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               ) : (

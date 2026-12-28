@@ -41,8 +41,8 @@ export function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:space-y-8 sm:py-8">
-        <section id="vault-workspace" className="glass relative overflow-hidden rounded-[28px] p-5 sm:p-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-3 py-4 sm:space-y-8 sm:px-4 sm:py-8">
+        <section id="vault-workspace" className="glass relative overflow-hidden rounded-[26px] p-4 sm:rounded-[28px] sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
               <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-fg">
@@ -68,7 +68,7 @@ export function App() {
                   type="button"
                   onClick={() => setTab(item.id)}
                   className={cx(
-                    "relative min-h-[42px] cursor-pointer rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:rounded-full",
+                    "relative flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl px-2 py-2 text-center text-[13px] font-medium leading-tight transition-colors sm:rounded-full sm:px-4 sm:text-sm",
                     active ? "text-fg" : "text-muted hover:text-fg",
                   )}
                 >

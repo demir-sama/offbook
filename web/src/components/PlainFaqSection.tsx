@@ -135,7 +135,7 @@ export function PlainFaqSection() {
                   data-sound="custom"
                   aria-expanded={open}
                   onClick={() => toggle(idx)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+                  className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-4 text-left sm:gap-4 sm:px-6 sm:py-5"
                 >
                   <span className="display text-base font-semibold tracking-tight text-fg sm:text-[17px]">
                     {item.q}

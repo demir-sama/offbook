@@ -93,8 +93,8 @@ export function FaucetBar() {
       right={<Badge tone="amber">Testnet only</Badge>}
     >
       <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-center">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-          <a href={BNB_TESTNET_FAUCET} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky hover:underline">
+        <div className="grid grid-cols-1 gap-2 text-xs text-muted min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
+          <a href={BNB_TESTNET_FAUCET} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky hover:underline min-[400px]:col-span-2 sm:col-span-1">
             <Droplets className="h-3.5 w-3.5" /> Get tBNB gas (BNB Chain faucet) <ExternalLink className="h-3 w-3" />
           </a>
           <span>
@@ -110,7 +110,7 @@ export function FaucetBar() {
             {!isConnected || !d ? <Badge>n/a</Badge> : d.operatorCusdc ? <Badge tone="emerald">active</Badge> : <Badge tone="amber">not set / expired</Badge>}
           </span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
           <Button variant="primary" disabled={disabled} loading={busy === "mint"} onClick={mint}>Mint 10 cWBNB</Button>
           <Button disabled={disabled || bothOperators} loading={busy === "operator"} onClick={approveOperators}>
             {bothOperators ? "Vault operator approved" : "Approve Vault Operator"}

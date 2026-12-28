@@ -158,7 +158,7 @@ export function Liquidation() {
           </div>
           <div className="rounded-2xl border border-amber/30 bg-amber/[0.07] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="text-xs text-amber">Demo controls are permissionless on testnet so judges can simulate a crash. Never use this oracle on mainnet; swap in a Chainlink/Pyth adapter.</div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               <Button variant="amber" disabled={!ready || !!oracleBusy} loading={oracleBusy === "Oracle −10%"} onClick={() => oracleCall("dropPriceBps", 1000, "Oracle −10%")}>−10%</Button>
               <Button variant="amber" disabled={!ready || !!oracleBusy} loading={oracleBusy === "Oracle −25%"} onClick={() => oracleCall("dropPriceBps", 2500, "Oracle −25%")}>−25%</Button>
               <Button variant="amber" disabled={!ready || !!oracleBusy} loading={oracleBusy === "Oracle −40%"} onClick={() => oracleCall("dropPriceBps", 4000, "Oracle −40%")}>−40%</Button>

@@ -10,7 +10,7 @@ export function Footer() {
   const { t } = useLanguage();
 
   return (
-    <footer className="mt-14 border-t border-line px-4 py-10">
+    <footer className="mt-10 border-t border-line px-4 pt-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:mt-14">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-8 md:grid-cols-[1.5fr_1fr_1fr]">
           <div>

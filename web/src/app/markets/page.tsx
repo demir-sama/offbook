@@ -137,7 +137,7 @@ export default function MarketsPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:space-y-10 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-3 py-4 sm:space-y-10 sm:px-4 sm:py-8">
         {/* Hero Board */}
         <ContentBoard chapter={m.chapter} label={m.label} tone="warm">
           <div className="max-w-3xl space-y-3">
@@ -188,7 +188,7 @@ export default function MarketsPage() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6">
             {[
               { label: m.maxLtv, value: "75.0%", tone: "text-emerald" },
               { label: m.liqThreshold, value: "80.0%", tone: "text-amber" },

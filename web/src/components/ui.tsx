@@ -38,7 +38,7 @@ export function Panel({
       )}
     >
       {(title || eyebrow || right) && (
-        <header className="relative flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6 sm:py-5">
+        <header className="relative flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
             {eyebrow && <div className="num text-xs uppercase tracking-[0.16em] text-faint">{eyebrow}</div>}
             {title && <h2 className="display mt-0.5 text-lg font-semibold tracking-tight text-fg sm:text-xl">{title}</h2>}
@@ -47,7 +47,7 @@ export function Panel({
           {right && <div className="shrink-0">{right}</div>}
         </header>
       )}
-      <div className="relative p-5 sm:p-6">{children}</div>
+      <div className="relative p-4 sm:p-6">{children}</div>
     </section>
   );
 }

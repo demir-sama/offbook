@@ -288,7 +288,7 @@ export function SkillAgentPanel({
             </div>
             <div>
               <div className="num mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{a.tryAsking}</div>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap">
                 {starters.map((s) => (
                   <motion.button
                     key={s}
@@ -297,7 +297,7 @@ export function SkillAgentPanel({
                     whileTap={{ scale: 0.97 }}
                     transition={APPLE_TAP_SPRING}
                     onClick={() => void ask(s)}
-                    className="inline-flex min-h-[38px] cursor-pointer items-center rounded-full border border-line bg-panel/70 px-3.5 py-1.5 text-left text-[13px] font-medium text-fg transition-colors hover:border-emerald/45 hover:bg-emerald/10"
+                    className="inline-flex min-h-[42px] w-full cursor-pointer items-center rounded-2xl border border-line bg-panel/70 px-3.5 py-2 text-left text-[13px] font-medium leading-snug text-fg transition-colors hover:border-emerald/45 hover:bg-emerald/10 sm:w-auto sm:rounded-full sm:py-1.5"
                   >
                     {s}
                   </motion.button>

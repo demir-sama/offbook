@@ -278,7 +278,7 @@ export default function AnalyticsPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:space-y-10 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-3 py-4 sm:space-y-10 sm:px-4 sm:py-8">
         {/* Top Hero + Sync Control */}
         <ContentBoard chapter={a.chapter} label={a.label} tone="warm">
           <div className="flex flex-wrap items-end justify-between gap-5">
@@ -304,7 +304,7 @@ export default function AnalyticsPage() {
           )}
 
           {/* 4 Live KPI Cards */}
-          <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             <div className="glass-inner rounded-2xl p-4 sm:p-5">
               <div className="num text-xs uppercase tracking-[0.14em] text-faint">{a.kpis.totalOps}</div>
               <div className="num mt-2 text-3xl font-semibold tabular-nums text-fg">
@@ -337,7 +337,7 @@ export default function AnalyticsPage() {
                 <Lock className="h-3.5 w-3.5" />
                 {a.kpis.leakSurface}
               </div>
-              <div className="num mt-2 text-3xl font-semibold tabular-nums text-emerald">0 Bytes</div>
+              <div className="num mt-2 whitespace-nowrap text-[26px] font-semibold tabular-nums text-emerald sm:text-3xl">0 Bytes</div>
               <div className="mt-1 text-xs text-muted">{a.kpis.leakSurfaceSub}</div>
             </div>
           </div>

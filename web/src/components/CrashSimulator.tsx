@@ -128,7 +128,7 @@ export function CrashSimulator() {
 
   return (
     <ScrollScaleVisual className="mt-7">
-      <div id="crash-simulator" className="crash-sim glass-lift rounded-[24px] border border-gold/30 bg-gold/[0.05] p-5 sm:p-7">
+      <div id="crash-simulator" className="crash-sim glass-lift rounded-[24px] border border-gold/30 bg-gold/[0.05] p-4 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/35 bg-gold/15 text-gold">
@@ -179,7 +179,7 @@ export function CrashSimulator() {
             <span className="text-crimson">{lang === "zh" ? "清算线 $500" : "Liq. line $500"}</span>
             <span>$360</span>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {s.presets.map((p) => {
               const active = price === p.price;
               return (
@@ -211,7 +211,7 @@ export function CrashSimulator() {
 
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           {/* What you see */}
-          <div className="glass-warm glass-lift rounded-[22px] border border-line p-5 sm:p-6">
+          <div className="glass-warm glass-lift rounded-[22px] border border-line p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-fg">
                 <Eye className="h-5 w-5 text-gold" />
@@ -255,7 +255,7 @@ export function CrashSimulator() {
           </div>
 
           {/* What bots see */}
-          <div className="glass-smoked glass-lift relative overflow-hidden rounded-[22px] border border-line p-5 sm:p-6">
+          <div className="glass-smoked glass-lift relative overflow-hidden rounded-[22px] border border-line p-4 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-fg">
                 <EyeOff className="h-5 w-5 text-sky" />

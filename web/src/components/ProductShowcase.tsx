@@ -165,7 +165,7 @@ export function ProductShowcase() {
 
   return (
     <ContentBoard id="live-showcase" chapter={sc.chapter} label={sc.label}>
-      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+      <div className="grid grid-cols-1 items-stretch gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
         {/* Left: title, description, chapter pills, CTA */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -179,7 +179,7 @@ export function ProductShowcase() {
           </h2>
           <p className="mt-2.5 max-w-2xl text-[15px] leading-[1.65] text-muted sm:text-base">{sc.subtitle}</p>
 
-          <div role="tablist" aria-label={sc.label} className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <div role="tablist" aria-label={sc.label} className="-mx-5 mt-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-row sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
             {CHAPTERS.map((chap, idx) => {
               const Icon = chap.icon;
               const isActive = idx === activeIdx;
@@ -195,7 +195,7 @@ export function ProductShowcase() {
                   transition={APPLE_TAP_SPRING}
                   onClick={() => handleSelectChapter(idx)}
                   className={cx(
-                    "relative inline-flex min-h-[42px] cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors",
+                    "relative inline-flex min-h-[42px] shrink-0 snap-start cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors",
                     isActive
                       ? "border-gold/40 text-fg"
                       : "border-line bg-panel/55 text-muted hover:border-linestrong hover:text-fg",
@@ -216,8 +216,8 @@ export function ProductShowcase() {
             })}
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex">
+          <div className="mt-5 flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex shrink-0">
               <Link
                 href={active.href}
                 className="group inline-flex min-h-[42px] items-center gap-2 rounded-full border border-emerald/45 bg-emerald/15 px-4 py-2 text-sm font-semibold text-emerald transition-colors hover:bg-emerald/25"
@@ -226,14 +226,14 @@ export function ProductShowcase() {
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:translate-x-0.5" />
               </Link>
             </motion.span>
-            <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted sm:text-[13px]">{copy.caption}</p>
+            <p className="min-w-0 text-[13px] leading-relaxed text-muted sm:flex-1">{copy.caption}</p>
           </div>
         </div>
 
         {/* Right corner: compact video preview card */}
         <div
           ref={stageRef}
-          className="glass relative w-full shrink-0 overflow-hidden rounded-[22px] border border-linestrong shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_24px_60px_-30px_rgba(0,0,0,0.85)] sm:max-w-[420px] lg:w-[340px] lg:max-w-none xl:w-[380px]"
+          className="glass relative w-full shrink-0 overflow-hidden rounded-[20px] border border-linestrong shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_24px_60px_-30px_rgba(0,0,0,0.85)] sm:max-w-[420px] sm:rounded-[22px] lg:w-[340px] lg:max-w-none xl:w-[380px]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-line bg-panel/75 px-3 py-2 backdrop-blur-xl">
             <div className="num flex min-w-0 items-center gap-2 text-[11px] text-muted">

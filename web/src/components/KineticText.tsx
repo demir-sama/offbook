@@ -174,7 +174,7 @@ export function ContentBoard({
       <section
         id={id}
         className={cx(
-          "glass relative scroll-mt-24 overflow-hidden rounded-[28px] p-6 sm:p-8 lg:p-10",
+          "glass relative scroll-mt-24 overflow-hidden rounded-[26px] p-5 sm:rounded-[28px] sm:p-8 lg:p-10",
           tone === "warm" && "glass-warm",
           tone === "smoked" && "glass-smoked",
           className,
