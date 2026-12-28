@@ -7,6 +7,7 @@ import { addresses, BSC_TESTNET_CHAIN_ID } from "./deployments";
 import { ZERO_HANDLE } from "./constants";
 import { clearZamaSession, getZamaSdk, isZeroHandle, toBigint } from "./zama";
 import { describeError, isUserRejection } from "./errors";
+import { playTxError, playTxSuccess } from "./sound";
 
 export type DecryptedPosition = {
   owner: Address;
@@ -113,8 +114,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const res = await run(handles, true);
         setSession(res);
         setPhase("done");
+        playTxSuccess();
         return res;
       } catch (e) {
+        playTxError();
         if (isUserRejection(e)) {
           setPhase("rejected");
           setError("EIP-712 signature rejected. Your position stays encrypted; nothing was revealed.");

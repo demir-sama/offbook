@@ -303,3 +303,149 @@ export function playThreshold(): void {
     }
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Transaction outcome sounds                                          */
+/* ------------------------------------------------------------------ */
+
+const SOUND_STORAGE_KEY = "offbook-sound";
+
+/** Mirrors the SoundProvider mute toggle so non-React callers (hooks, session) respect it too. */
+export function isSoundEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+// Guard against the same outcome chiming twice in quick succession (e.g. a writer and its caller both signalling).
+const lastOutcomeAt: Record<"success" | "error", number> = { success: 0, error: 0 };
+function outcomeAllowed(kind: "success" | "error"): boolean {
+  if (!isSoundEnabled()) return false;
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (now - lastOutcomeAt[kind] < 250) return false;
+  lastOutcomeAt[kind] = now;
+  return true;
+}
+
+/** Shared output bus with a gentle limiter so layered notes never clip or distort. */
+function outcomeBus(ctx: AudioContext): AudioNode {
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.setValueAtTime(-6, ctx.currentTime);
+  limiter.knee.setValueAtTime(6, ctx.currentTime);
+  limiter.ratio.setValueAtTime(8, ctx.currentTime);
+  limiter.attack.setValueAtTime(0.002, ctx.currentTime);
+  limiter.release.setValueAtTime(0.12, ctx.currentTime);
+  limiter.connect(ctx.destination);
+  return limiter;
+}
+
+/**
+ * ~380ms Apple Pay / Stripe-style crystalline confirmation chime.
+ * Ascending C-major arpeggio C6 (1046.5Hz) -> E6 (1318.5Hz) -> G6 (1568Hz), each with a soft
+ * octave sparkle, over a warm C5 (523.25Hz) sine shimmer. 6ms attack, smooth exponential decay.
+ * Peak gain ~0.28 so it rings clearly on phone speakers.
+ */
+export function playTxSuccess(): void {
+  if (!outcomeAllowed("success")) return;
+  withRunningContext((ctx) => {
+    const now = ctx.currentTime;
+    const bus = outcomeBus(ctx);
+
+    // Warm foundation shimmer
+    const base = ctx.createOscillator();
+    base.type = "sine";
+    base.frequency.setValueAtTime(523.25, now);
+    const baseGain = envGain(ctx, 0.1, 0.012, 0.36, now);
+    base.connect(baseGain);
+    baseGain.connect(bus);
+    base.start(now);
+    base.stop(now + 0.38);
+
+    const notes = [
+      { freq: 1046.5, at: 0, dur: 0.24, peak: 0.2 },
+      { freq: 1318.51, at: 0.07, dur: 0.25, peak: 0.22 },
+      { freq: 1567.98, at: 0.14, dur: 0.24, peak: 0.28 },
+    ];
+    for (const n of notes) {
+      const t0 = now + n.at;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(n.freq, t0);
+
+      // Octave sparkle, slightly detuned for a glassy shimmer
+      const sparkle = ctx.createOscillator();
+      sparkle.type = "sine";
+      sparkle.frequency.setValueAtTime(n.freq * 2, t0);
+      sparkle.detune.setValueAtTime(4, t0);
+      const sparkleGain = ctx.createGain();
+      sparkleGain.gain.setValueAtTime(0.09, t0);
+
+      // Bell-like triangle partial one octave up, very quiet
+      const bell = ctx.createOscillator();
+      bell.type = "triangle";
+      bell.frequency.setValueAtTime(n.freq * 3, t0);
+      const bellGain = ctx.createGain();
+      bellGain.gain.setValueAtTime(0.025, t0);
+
+      const g = envGain(ctx, n.peak, 0.006, n.dur, t0);
+      osc.connect(g);
+      sparkle.connect(sparkleGain);
+      sparkleGain.connect(g);
+      bell.connect(bellGain);
+      bellGain.connect(g);
+      g.connect(bus);
+
+      osc.start(t0);
+      sparkle.start(t0);
+      bell.start(t0);
+      osc.stop(t0 + n.dur + 0.01);
+      sparkle.stop(t0 + n.dur + 0.01);
+      bell.stop(t0 + n.dur + 0.01);
+    }
+  });
+}
+
+/**
+ * ~190ms soft, polite 2-note descending muted-glass tone (340Hz -> 220Hz) for a failed,
+ * reverted, or wallet-rejected transaction. Peak gain ~0.18.
+ */
+export function playTxError(): void {
+  if (!outcomeAllowed("error")) return;
+  withRunningContext((ctx) => {
+    const now = ctx.currentTime;
+    const bus = outcomeBus(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.Q.setValueAtTime(0.7, now);
+    filter.connect(bus);
+
+    const notes = [
+      { freq: 340, at: 0, dur: 0.1 },
+      { freq: 220, at: 0.085, dur: 0.105 },
+    ];
+    for (const n of notes) {
+      const t0 = now + n.at;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(n.freq, t0);
+      const body = ctx.createOscillator();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(n.freq, t0);
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.setValueAtTime(0.22, t0);
+      const g = envGain(ctx, 0.18, 0.008, n.dur, t0);
+      osc.connect(g);
+      body.connect(bodyGain);
+      bodyGain.connect(g);
+      g.connect(filter);
+      osc.start(t0);
+      body.start(t0);
+      osc.stop(t0 + n.dur + 0.01);
+      body.stop(t0 + n.dur + 0.01);
+    }
+  });
+}

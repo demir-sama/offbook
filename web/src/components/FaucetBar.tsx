@@ -10,6 +10,7 @@ import { cwbnbAbi } from "@/lib/abi/CWBNB";
 import { cUSDCMockAbi, usdcMockAbi } from "@/lib/abi/tokens";
 import { FAUCET_MINT_AMOUNT, OPERATOR_DURATION_SECONDS } from "@/lib/constants";
 import { describeError } from "@/lib/errors";
+import { playTxError } from "@/lib/sound";
 import { Badge, Button, Notice, Panel, TxLink } from "./ui";
 
 type Busy = null | "mint" | "operator" | "shield";
@@ -33,6 +34,8 @@ export function FaucetBar() {
     try {
       await fn();
     } catch (e) {
+      // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
+      playTxError();
       setMsg({ tone: "crimson", text: describeError(e) });
     } finally {
       setBusy(null);

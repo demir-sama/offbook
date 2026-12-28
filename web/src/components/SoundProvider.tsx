@@ -14,6 +14,8 @@ import {
   playDrawer as rawDrawer,
   playThreshold as rawThreshold,
   playToggle as rawToggle,
+  playTxError as rawTxError,
+  playTxSuccess as rawTxSuccess,
   installAudioUnlock,
 } from "@/lib/sound";
 
@@ -57,6 +59,8 @@ interface SoundCtx {
   playToggle: (rising?: boolean) => void;
   playDrawer: (open: boolean) => void;
   playThreshold: () => void;
+  playTxSuccess: () => void;
+  playTxError: () => void;
 }
 
 const Ctx = createContext<SoundCtx>({
@@ -67,6 +71,8 @@ const Ctx = createContext<SoundCtx>({
   playToggle: () => {},
   playDrawer: () => {},
   playThreshold: () => {},
+  playTxSuccess: () => {},
+  playTxError: () => {},
 });
 
 const INTERACTIVE_SELECTOR = 'button, a, [role="switch"], [role="tab"], [data-sound]';
@@ -105,6 +111,14 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     if (getSoundSnapshot()) rawThreshold();
   }, []);
 
+  const playTxSuccess = useCallback(() => {
+    rawTxSuccess();
+  }, []);
+
+  const playTxError = useCallback(() => {
+    rawTxError();
+  }, []);
+
   // Mobile Safari/Chrome: unlock + wake the AudioContext synchronously on the first user gesture.
   useEffect(() => installAudioUnlock(), []);
 
@@ -134,8 +148,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<SoundCtx>(
-    () => ({ enabled, setEnabled, toggle, playClick, playToggle, playDrawer, playThreshold }),
-    [enabled, setEnabled, toggle, playClick, playToggle, playDrawer, playThreshold],
+    () => ({ enabled, setEnabled, toggle, playClick, playToggle, playDrawer, playThreshold, playTxSuccess, playTxError }),
+    [enabled, setEnabled, toggle, playClick, playToggle, playDrawer, playThreshold, playTxSuccess, playTxError],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

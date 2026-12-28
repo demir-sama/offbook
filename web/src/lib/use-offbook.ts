@@ -11,6 +11,7 @@ import { cUSDCMockAbi, usdcMockAbi } from "./abi/tokens";
 import { addresses, contractsDeployed, BSC_TESTNET_CHAIN_ID } from "./deployments";
 import { describeError } from "./errors";
 import { useTxLog } from "./tx-log";
+import { playTxError, playTxSuccess } from "./sound";
 
 export type StepId = "encrypt" | "wallet" | "confirm";
 export type StepState = "idle" | "active" | "done" | "error";
@@ -188,7 +189,7 @@ export function useContractWriter() {
   const log = useTxLog();
   const refresh = useRefreshProtocol();
 
-  const write = useCallback(
+  const writeInner = useCallback(
     async (req: WriteRequest, onStep?: (s: StepId) => void): Promise<{ hash: Hex; receipt: TransactionReceipt }> => {
       if (!client) throw new Error("RPC client unavailable");
       if (!walletClient || !address) throw new Error("Connect your wallet first");
@@ -245,6 +246,21 @@ export function useContractWriter() {
       return { hash, receipt };
     },
     [client, walletClient, address, log, refresh],
+  );
+
+  // Signature outcome sounds: chime once the receipt is confirmed, muted tone on revert / rejection / failure.
+  const write = useCallback(
+    async (req: WriteRequest, onStep?: (s: StepId) => void): Promise<{ hash: Hex; receipt: TransactionReceipt }> => {
+      try {
+        const result = await writeInner(req, onStep);
+        playTxSuccess();
+        return result;
+      } catch (e) {
+        playTxError();
+        throw e;
+      }
+    },
+    [writeInner],
   );
 
   return useMemo(() => ({ write, errorText: describeError }), [write]);

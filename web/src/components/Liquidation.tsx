@@ -10,6 +10,7 @@ import { offBookVaultAbi } from "@/lib/abi/OffBookVault";
 import { testnetDemoOracleAbi } from "@/lib/abi/TestnetDemoOracle";
 import { formatUsdPrice, shortHex } from "@/lib/math";
 import { describeError } from "@/lib/errors";
+import { playTxError } from "@/lib/sound";
 import { Badge, Button, Field, Notice, Panel, Stepper, TxLink, type Step } from "./ui";
 
 type Phase = "idle" | "compute" | "reveal" | "settle" | "done" | "error";
@@ -56,6 +57,8 @@ export function Liquidation() {
       setHashes((h) => [{ label, hash }, ...h]);
       await data.refetch();
     } catch (e) {
+      // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
+      playTxError();
       setError(describeError(e));
     } finally {
       setOracleBusy(null);
@@ -112,6 +115,8 @@ export function Liquidation() {
       setHashes((h) => [{ label: "checkLiquidation", hash }, ...h]);
       await revealAndSettle(target);
     } catch (e) {
+      // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
+      playTxError();
       setPhase("error");
       setError(describeError(e));
     }
@@ -123,6 +128,8 @@ export function Liquidation() {
     try {
       await revealAndSettle(target);
     } catch (e) {
+      // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
+      playTxError();
       setPhase("error");
       setError(describeError(e));
     }

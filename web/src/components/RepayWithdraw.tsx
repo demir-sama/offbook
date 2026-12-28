@@ -11,6 +11,7 @@ import { offBookVaultAbi } from "@/lib/abi/OffBookVault";
 import { MAX_LTV_BPS } from "@/lib/constants";
 import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, maxWithdraw, parseTokenAmount } from "@/lib/math";
 import { describeError } from "@/lib/errors";
+import { playTxError } from "@/lib/sound";
 import { Button, Field, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
 
 export function RepayWithdraw() {
@@ -122,6 +123,8 @@ export function RepayWithdraw() {
         });
       }
     } catch (e) {
+      // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
+      playTxError();
       setSteps((s) => s.map((x) => (x === "active" ? "error" : x)) as [StepState, StepState, StepState]);
       setResult({ tone: "crimson", text: describeError(e) });
     } finally {
