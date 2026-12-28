@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import type { Address, Hex, TransactionReceipt } from "viem";
+import { BaseError, ContractFunctionExecutionError, ContractFunctionRevertedError, type Address, type Hex, type TransactionReceipt } from "viem";
 import { offBookVaultAbi } from "./abi/OffBookVault";
 import { cwbnbAbi } from "./abi/CWBNB";
 import { testnetDemoOracleAbi } from "./abi/TestnetDemoOracle";
@@ -27,6 +27,15 @@ export function useWalletState() {
   };
 }
 
+type MulticallOutcome = { status: "success"; result: unknown } | { status: "failure"; error: Error };
+
+function unwrap<T>(r: MulticallOutcome | undefined, label: string): T {
+  if (!r || r.status !== "success") {
+    throw new Error(`Could not read ${label} from BSC Testnet${r && r.status === "failure" ? `: ${r.error.message}` : ""}`);
+  }
+  return r.result as T;
+}
+
 /** Reads all public protocol state + the connected user's operator status. */
 export function useProtocolData(target?: Address) {
   const { address } = useConnection();
@@ -38,68 +47,66 @@ export function useProtocolData(target?: Address) {
   return useQuery({
     queryKey: ["offbook", "state", user ?? "none", address ?? "none"],
     enabled: enabled && !!client,
-    refetchInterval: 10_000,
+    // One multicall (+ one getBalance when connected) every 30s instead of 12 parallel reads every 10s.
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: false,
+    retry: 1,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       if (!client) throw new Error("No RPC client");
       const vault = { address: addresses.vault, abi: offBookVaultAbi } as const;
-      const [priceRes, handles, pending, requestId, pendingFlag, checkPrice] = await Promise.all([
-        client.readContract({ address: addresses.oracle, abi: testnetDemoOracleAbi, functionName: "getPrice" }),
-        user
-          ? client.readContract({ ...vault, functionName: "getPositionHandles", args: [user] })
-          : Promise.resolve([undefined, undefined] as const),
-        user
-          ? client.readContract({ ...vault, functionName: "pendingLiquidationCheck", args: [user] })
-          : Promise.resolve(false),
-        user
-          ? client.readContract({ ...vault, functionName: "pendingRequestId", args: [user] })
-          : Promise.resolve(0n),
-        user
-          ? client.readContract({ ...vault, functionName: "pendingLiquidationFlag", args: [user] })
-          : Promise.resolve(undefined),
-        user
-          ? client.readContract({ ...vault, functionName: "pendingCheckPrice", args: [user] })
-          : Promise.resolve(0n),
-      ]);
 
-      let operatorCwbnb = false;
-      let operatorCusdc = false;
-      let cwbnbBalanceHandle: Hex | undefined;
-      let cusdcBalanceHandle: Hex | undefined;
-      let usdcBalance: bigint | undefined;
-      let tnbnb: bigint | undefined;
-      if (address) {
-        const [opA, opB, balA, balB, usdc, native] = await Promise.all([
-          client.readContract({ address: addresses.cwbnb, abi: cwbnbAbi, functionName: "isOperator", args: [address, addresses.vault] }),
-          client.readContract({ address: addresses.cUSDCMock, abi: cUSDCMockAbi, functionName: "isOperator", args: [address, addresses.vault] }),
-          client.readContract({ address: addresses.cwbnb, abi: cwbnbAbi, functionName: "confidentialBalanceOf", args: [address] }),
-          client.readContract({ address: addresses.cUSDCMock, abi: cUSDCMockAbi, functionName: "confidentialBalanceOf", args: [address] }),
-          client.readContract({ address: addresses.usdcMock, abi: usdcMockAbi, functionName: "balanceOf", args: [address] }),
-          client.getBalance({ address }),
-        ]);
-        operatorCwbnb = opA;
-        operatorCusdc = opB;
-        cwbnbBalanceHandle = balA;
-        cusdcBalanceHandle = balB;
-        usdcBalance = usdc;
-        tnbnb = native;
+      // Batch every contract read into a single Multicall3 eth_call (BSC Testnet 97: 0xcA11...CA11).
+      const calls: { key: string; call: Record<string, unknown> }[] = [
+        { key: "price", call: { address: addresses.oracle, abi: testnetDemoOracleAbi, functionName: "getPrice" } },
+      ];
+      if (user) {
+        calls.push(
+          { key: "handles", call: { ...vault, functionName: "getPositionHandles", args: [user] } },
+          { key: "pending", call: { ...vault, functionName: "pendingLiquidationCheck", args: [user] } },
+          { key: "requestId", call: { ...vault, functionName: "pendingRequestId", args: [user] } },
+          { key: "pendingFlag", call: { ...vault, functionName: "pendingLiquidationFlag", args: [user] } },
+          { key: "checkPrice", call: { ...vault, functionName: "pendingCheckPrice", args: [user] } },
+        );
       }
+      if (address) {
+        calls.push(
+          { key: "opA", call: { address: addresses.cwbnb, abi: cwbnbAbi, functionName: "isOperator", args: [address, addresses.vault] } },
+          { key: "opB", call: { address: addresses.cUSDCMock, abi: cUSDCMockAbi, functionName: "isOperator", args: [address, addresses.vault] } },
+          { key: "balA", call: { address: addresses.cwbnb, abi: cwbnbAbi, functionName: "confidentialBalanceOf", args: [address] } },
+          { key: "balB", call: { address: addresses.cUSDCMock, abi: cUSDCMockAbi, functionName: "confidentialBalanceOf", args: [address] } },
+          { key: "usdc", call: { address: addresses.usdcMock, abi: usdcMockAbi, functionName: "balanceOf", args: [address] } },
+        );
+      }
+
+      const [results, native] = await Promise.all([
+        client.multicall({ contracts: calls.map((c) => c.call) as never, allowFailure: true }) as Promise<MulticallOutcome[]>,
+        address ? client.getBalance({ address }) : Promise.resolve(undefined),
+      ]);
+      const byKey = new Map<string, MulticallOutcome>();
+      calls.forEach((c, i) => byKey.set(c.key, results[i]));
+
+      const priceRes = unwrap<readonly [bigint, number]>(byKey.get("price"), "oracle price");
+      const handles = user
+        ? unwrap<readonly [Hex, Hex]>(byKey.get("handles"), "position handles")
+        : ([undefined, undefined] as const);
 
       return {
         price: priceRes[0],
         priceDecimals: priceRes[1],
         collateralHandle: handles[0] as Hex | undefined,
         debtHandle: handles[1] as Hex | undefined,
-        pending,
-        requestId,
-        pendingFlag: pendingFlag as Hex | undefined,
-        checkPrice,
-        operatorCwbnb,
-        operatorCusdc,
-        cwbnbBalanceHandle,
-        cusdcBalanceHandle,
-        usdcBalance,
-        tnbnb,
+        pending: user ? unwrap<boolean>(byKey.get("pending"), "pending liquidation check") : false,
+        requestId: user ? unwrap<bigint>(byKey.get("requestId"), "pending request id") : 0n,
+        pendingFlag: user ? unwrap<Hex>(byKey.get("pendingFlag"), "pending liquidation flag") : undefined,
+        checkPrice: user ? unwrap<bigint>(byKey.get("checkPrice"), "pending check price") : 0n,
+        operatorCwbnb: address ? unwrap<boolean>(byKey.get("opA"), "cWBNB operator") : false,
+        operatorCusdc: address ? unwrap<boolean>(byKey.get("opB"), "cUSDCMock operator") : false,
+        cwbnbBalanceHandle: address ? unwrap<Hex>(byKey.get("balA"), "cWBNB balance handle") : undefined,
+        cusdcBalanceHandle: address ? unwrap<Hex>(byKey.get("balB"), "cUSDCMock balance handle") : undefined,
+        usdcBalance: address ? unwrap<bigint>(byKey.get("usdc"), "USDCMock balance") : undefined,
+        tnbnb: native,
       };
     },
   });
@@ -108,6 +115,61 @@ export function useProtocolData(target?: Address) {
 export function useRefreshProtocol() {
   const qc = useQueryClient();
   return useCallback(() => qc.invalidateQueries({ queryKey: ["offbook"] }), [qc]);
+}
+
+
+/** Light (non-FHE) calls observed at ~30k-50k gas on BSC Testnet. */
+const LIGHT_GAS_FUNCTIONS = new Set(["setOperator", "mint", "approve"]);
+const LIGHT_FALLBACK_GAS = 350_000n;
+/**
+ * FHE calls (faucetMint/deposit/borrow/repay/withdraw/wrap/checkLiquidation/settleLiquidation).
+ * Live smoke tests used up to ~923k gas (withdraw), so the fallback sits well above that;
+ * unused gas is refunded.
+ */
+const FHE_FALLBACK_GAS = 1_500_000n;
+
+function fallbackGasLimit(functionName: string): bigint {
+  return LIGHT_GAS_FUNCTIONS.has(functionName) ? LIGHT_FALLBACK_GAS : FHE_FALLBACK_GAS;
+}
+
+function errorChainText(err: unknown): string {
+  const parts: string[] = [];
+  let cur: unknown = err;
+  for (let depth = 0; cur && depth < 8; depth++) {
+    if (typeof cur === "string") {
+      parts.push(cur);
+      break;
+    }
+    if (typeof cur !== "object") break;
+    const o = cur as { message?: unknown; shortMessage?: unknown; details?: unknown; code?: unknown; cause?: unknown };
+    for (const v of [o.message, o.shortMessage, o.details, o.code]) if (v !== undefined && v !== null) parts.push(String(v));
+    cur = o.cause;
+  }
+  return parts.join(" | ");
+}
+
+/** True for RPC rate limits / transient transport failures (not contract reverts). */
+export function isTransientRpcError(err: unknown): boolean {
+  if (isContractRevert(err)) return false;
+  const text = errorChainText(err).toLowerCase();
+  return /-32005|\b429\b|exceeds defined limit|rate limit|too many requests|limit exceeded|timed? ?out|timeout|unavailable|http request failed|fetch failed|network error|socket hang up|econnreset|502|503|504/.test(
+    text,
+  );
+}
+
+function isContractRevert(err: unknown): boolean {
+  if (err instanceof BaseError) {
+    return Boolean(
+      err.walk(
+        (e) =>
+          e instanceof ContractFunctionRevertedError ||
+          e instanceof ContractFunctionExecutionError ||
+          (e as { name?: string }).name === "ExecutionRevertedError" ||
+          (e as { name?: string }).name === "RawContractError",
+      ),
+    ) && !/-32005|exceeds defined limit|rate limit|too many requests/i.test(errorChainText(err));
+  }
+  return /execution reverted/i.test(errorChainText(err));
 }
 
 export type WriteRequest = {
@@ -130,14 +192,40 @@ export function useContractWriter() {
     async (req: WriteRequest, onStep?: (s: StepId) => void): Promise<{ hash: Hex; receipt: TransactionReceipt }> => {
       if (!client) throw new Error("RPC client unavailable");
       if (!walletClient || !address) throw new Error("Connect your wallet first");
-      // Simulate to surface revert reasons before the wallet prompt.
-      await client.simulateContract({
+      const call = {
         address: req.address,
         abi: req.abi as never,
         functionName: req.functionName as never,
         args: req.args as never,
         account: address,
-      });
+      };
+
+      // Simulate through our failover RPC to surface revert reasons before the wallet prompt.
+      // A transient RPC rate limit (-32005 / 429) must not block the user.
+      let simulationRateLimited = false;
+      try {
+        await client.simulateContract(call);
+      } catch (e) {
+        if (!isTransientRpcError(e)) throw e;
+        simulationRateLimited = true;
+        console.warn(`[offbook] simulateContract for ${req.functionName} hit a transient RPC limit; continuing`, e);
+      }
+
+      // Pre-estimate gas through our failover RPC and pass it explicitly, so the wallet
+      // (e.g. MetaMask Mobile on its own rate-limited BSC Testnet RPC) skips eth_estimateGas.
+      let gas: bigint;
+      try {
+        const estimated = await client.estimateContractGas(call);
+        gas = (estimated * 125n) / 100n;
+      } catch (e) {
+        if (!isTransientRpcError(e)) {
+          // Simulation already passed (or was skipped only for a rate limit); a real revert here is surfaced.
+          if (!simulationRateLimited || isContractRevert(e)) throw e;
+        }
+        gas = fallbackGasLimit(req.functionName);
+        console.warn(`[offbook] estimateContractGas for ${req.functionName} failed transiently; using fallback gas ${gas}`, e);
+      }
+
       onStep?.("wallet");
       const hash = await walletClient.writeContract({
         address: req.address,
@@ -146,6 +234,7 @@ export function useContractWriter() {
         args: req.args as never,
         chain: walletClient.chain,
         account: address,
+        gas,
       });
       log.add({ hash, label: req.label, from: address });
       onStep?.("confirm");

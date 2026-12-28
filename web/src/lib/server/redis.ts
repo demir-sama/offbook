@@ -4,7 +4,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 type Bucket = "rpc" | "api";
 
 const LIMITS: Record<Bucket, { max: number; windowSec: number }> = {
-  rpc: { max: 60, windowSec: 60 },
+  rpc: { max: 240, windowSec: 60 },
   api: { max: 30, windowSec: 60 },
 };
 

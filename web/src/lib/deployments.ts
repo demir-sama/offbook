@@ -72,4 +72,5 @@ export const SERVER_RPC_URLS = [
   "https://bsc-testnet-rpc.publicnode.com",
   "https://bsc-testnet.bnbchain.org",
   "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+  "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
 ].filter((u): u is string => !!u);

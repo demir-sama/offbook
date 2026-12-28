@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   const rl = await checkRateLimit("rpc", clientIdentifier(req));
   if (!rl.allowed) {
     return NextResponse.json(
-      reject(null, "Rate limit exceeded (60 req / 60s)", -32005),
+      reject(null, "Rate limit exceeded (240 req / 60s)", -32005),
       { status: 429, headers: { ...rl.headers, "cache-control": "no-store" } },
     );
   }
@@ -137,6 +137,6 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     usage: "POST JSON-RPC (read-only methods) for BSC Testnet (97)",
-    rateLimit: "60 requests / 60s sliding window",
+    rateLimit: "240 requests / 60s sliding window",
   });
 }

@@ -27,11 +27,18 @@ async function postUpstream(url: string, payload: unknown): Promise<unknown> {
 
 function isRetryableRpcError(body: unknown): boolean {
   if (!body || typeof body !== "object") return true;
-  const err = (body as { error?: { code?: number; message?: string } }).error;
+  const err = (body as { error?: { code?: number | string; message?: string } }).error;
   if (!err) return false;
   const msg = (err.message ?? "").toLowerCase();
+  const code = Number(err.code);
   // Rate limits / upstream outages: try the next RPC. Execution reverts are real answers.
-  return err.code === 429 || err.code === -32005 || /rate limit|too many requests|limit exceeded|timeout|unavailable|capacity/.test(msg);
+  // BSC nodes answer HTTP 200 with { error: { code: -32005, message: "Request exceeds defined limit." } }.
+  return (
+    code === 429 ||
+    code === -32005 ||
+    code === -32097 ||
+    /rate limit|too many requests|limit exceeded|exceeds defined limit|exceeded.*limit|request limit|timeout|unavailable|capacity/.test(msg)
+  );
 }
 
 /**
