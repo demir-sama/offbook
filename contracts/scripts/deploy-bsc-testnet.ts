@@ -186,37 +186,68 @@ async function main() {
   if (fundAmount > 0n && !vaultAlreadyFunded) {
     const wait = (hash: Hex) => publicClient.waitForTransactionReceipt({ hash });
 
-    txs.mintUSDCMock = await deployer.writeContract({
-      address: USDC_MOCK,
-      abi: erc20Abi,
-      functionName: 'mint',
-      args: [me, fundAmount],
-    });
-    await wait(txs.mintUSDCMock);
-
-    txs.approveUSDCMock = await deployer.writeContract({
-      address: USDC_MOCK,
-      abi: erc20Abi,
-      functionName: 'approve',
-      args: [CUSDC_MOCK, fundAmount],
-    });
-    await wait(txs.approveUSDCMock);
-
-    txs.wrapToCUSDCMock = await deployer.writeContract({
+    // Resume support: if a previous run already wrapped the liquidity (e.g. it failed at encryption),
+    // the deployer holds cUSDCMock and no USDCMock, so skip mint/approve/wrap instead of minting again.
+    const deployerCusdc = await publicClient.readContract({
       address: CUSDC_MOCK,
       abi: wrapperAbi,
-      functionName: 'wrap',
-      args: [me, fundAmount],
+      functionName: 'confidentialBalanceOf',
+      args: [me],
     });
-    await wait(txs.wrapToCUSDCMock);
+    const deployerUsdc = await publicClient.readContract({
+      address: USDC_MOCK,
+      abi: erc20Abi,
+      functionName: 'balanceOf',
+      args: [me],
+    });
+    const alreadyWrapped =
+      previous?.transactions.wrapToCUSDCMock !== undefined &&
+      deployerCusdc !== `0x${'0'.repeat(64)}` &&
+      deployerUsdc < fundAmount;
 
-    txs.setOperatorVault = await deployer.writeContract({
+    if (alreadyWrapped) {
+      console.log('Deployer already holds wrapped cUSDCMock from a previous run; skipping mint/approve/wrap.');
+    } else {
+      txs.mintUSDCMock = await deployer.writeContract({
+        address: USDC_MOCK,
+        abi: erc20Abi,
+        functionName: 'mint',
+        args: [me, fundAmount],
+      });
+      await wait(txs.mintUSDCMock);
+
+      txs.approveUSDCMock = await deployer.writeContract({
+        address: USDC_MOCK,
+        abi: erc20Abi,
+        functionName: 'approve',
+        args: [CUSDC_MOCK, fundAmount],
+      });
+      await wait(txs.approveUSDCMock);
+
+      txs.wrapToCUSDCMock = await deployer.writeContract({
+        address: CUSDC_MOCK,
+        abi: wrapperAbi,
+        functionName: 'wrap',
+        args: [me, fundAmount],
+      });
+      await wait(txs.wrapToCUSDCMock);
+    }
+
+    const isOp = await publicClient.readContract({
       address: CUSDC_MOCK,
       abi: wrapperAbi,
-      functionName: 'setOperator',
-      args: [vault.address, MAX_UINT48],
+      functionName: 'isOperator',
+      args: [me, vault.address],
     });
-    await wait(txs.setOperatorVault);
+    if (!isOp) {
+      txs.setOperatorVault = await deployer.writeContract({
+        address: CUSDC_MOCK,
+        abi: wrapperAbi,
+        functionName: 'setOperator',
+        args: [vault.address, MAX_UINT48],
+      });
+      await wait(txs.setOperatorVault);
+    }
 
     // Encrypt the liquidity amount for the vault. On a public network the Hardhat plugin helpers are local-only,
     // so use the Zama SDK node relayer.
@@ -297,7 +328,9 @@ async function main() {
   console.log(`Wrote ${recordPath} and ABI exports in ${abiDir}`);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });

@@ -1,0 +1,40 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "updatedAt": "2026-12-28T16:31:33.484Z",
+  "deployer": "0x53d881b98752ffaeae8126e3b2529358c82b6b05",
+  "contracts": {
+    "CWBNB": "0x65a3C90B68255BF1027830B0b0d492381751b688",
+    "TestnetDemoOracle": "0xc92bd02c2DB249B701ABB842f6E797263EDB587c",
+    "OffBookVault": "0x9C535B153a64d3F815F67b6C04a6BC5fa112cEB5",
+    "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "params": {
+    "maxLtvBps": 7500,
+    "liquidationLtvBps": 8000,
+    "tokenDecimals": 6,
+    "initialOraclePrice": "600000000"
+  },
+  "liquidity": {
+    "fundedByDeployer": true,
+    "note": "Vault borrows pay cUSDCMock from vault liquidity. Fund with USDCMock mint -> approve cUSDCMock -> wrap(deployer, amount) -> cUSDCMock.setOperator(vault, until) -> vault.fundLiquidity(encAmount, proof)."
+  },
+  "explorer": {
+    "CWBNB": "https://testnet.bscscan.com/address/0x65a3C90B68255BF1027830B0b0d492381751b688",
+    "TestnetDemoOracle": "https://testnet.bscscan.com/address/0xc92bd02c2DB249B701ABB842f6E797263EDB587c",
+    "OffBookVault": "https://testnet.bscscan.com/address/0x9C535B153a64d3F815F67b6C04a6BC5fa112cEB5",
+    "cUSDCMock": "https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "USDCMock": "https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "transactions": {
+    "CWBNB": "0xd2adc424b768c958b5143205924cfa025744824d97128cc17612acc5e8544393",
+    "TestnetDemoOracle": "0x75b402a133af559039f2fc4a6dd3971b8abe889e8b2abf85cf190d81fb2df212",
+    "OffBookVault": "0xfc7bb1fc4f81cbf5613db789c072a7a425a636eaf6ff4e441da0fe24293cffdf",
+    "mintUSDCMock": "0xbccd4a22d6f5d0079f0c7a8d8ba92a753595df2715be6fb011d071885d783c37",
+    "approveUSDCMock": "0x023100100c4be9a21e5b30c320ee63db64296747a235f995c72f574cc6deaa7d",
+    "wrapToCUSDCMock": "0xde9153993458b61c18de70de60afab057e40d71ea594b3a38534c186e2c978b2",
+    "setOperatorVault": "0x9080aa01950c9d2866997a649bb34526f9bbccd1801d817b64f8992116c55286",
+    "fundLiquidity": "0x9074fb4d7f6b1fd7869848f9d933d38c142919b85f15e1be3ccf59c8dddc04fe"
+  }
+}

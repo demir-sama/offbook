@@ -1,0 +1,199 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "ranAt": "2026-12-28T16:37:41.919Z",
+  "deployer": "0x53d881b98752ffaeae8126e3b2529358c82b6b05",
+  "contracts": {
+    "CWBNB": "0x65a3C90B68255BF1027830B0b0d492381751b688",
+    "TestnetDemoOracle": "0xc92bd02c2DB249B701ABB842f6E797263EDB587c",
+    "OffBookVault": "0x9C535B153a64d3F815F67b6C04a6BC5fa112cEB5",
+    "cUSDCMock": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "USDCMock": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "steps": [
+    {
+      "step": "F1 faucetMint 2 cWBNB",
+      "tx": "0x2c55e318bf9d10fe15461f148c549dc550fc79e27fabb8d108ae98e07224f6b2",
+      "status": "success",
+      "gasUsed": "338125",
+      "url": "https://testnet.bscscan.com/tx/0x2c55e318bf9d10fe15461f148c549dc550fc79e27fabb8d108ae98e07224f6b2"
+    },
+    {
+      "step": "F1 CWBNB.setOperator(vault)",
+      "tx": "0x62d9901eadf4a4f7dbf32129f72b82b0b14458cefefe43ac3a676d8910661a21",
+      "status": "success",
+      "gasUsed": "46710",
+      "url": "https://testnet.bscscan.com/tx/0x62d9901eadf4a4f7dbf32129f72b82b0b14458cefefe43ac3a676d8910661a21"
+    },
+    {
+      "step": "F1 cUSDCMock.setOperator(vault)",
+      "tx": "0x4afb01830f58876453143f92bedc44d5c42e9e5dee05b20d2e9a78376f8cc0ca",
+      "status": "success",
+      "gasUsed": "31334",
+      "url": "https://testnet.bscscan.com/tx/0x4afb01830f58876453143f92bedc44d5c42e9e5dee05b20d2e9a78376f8cc0ca"
+    },
+    {
+      "step": "F1 deposit 2 cWBNB",
+      "tx": "0xcf0d4afd855d89c0503e72bb8725c2f2d9ad6fac66b8188cccc45927830c1381",
+      "status": "success",
+      "gasUsed": "715051",
+      "url": "https://testnet.bscscan.com/tx/0xcf0d4afd855d89c0503e72bb8725c2f2d9ad6fac66b8188cccc45927830c1381"
+    },
+    {
+      "step": "F1 borrow 800 cUSDCMock (66.7% LTV)",
+      "tx": "0x5e676290e5f1bc43ffb89fec1a7eee8a74ab28c0190054840da3498b4a6959b5",
+      "status": "success",
+      "gasUsed": "864697",
+      "url": "https://testnet.bscscan.com/tx/0x5e676290e5f1bc43ffb89fec1a7eee8a74ab28c0190054840da3498b4a6959b5"
+    },
+    {
+      "step": "F1 borrow 500 cUSDCMock (would be 108% LTV)",
+      "tx": "0x3d5af06d9162fb482e2e7170cb009775da022f27bdb286818e159968ca4d6605",
+      "status": "success",
+      "gasUsed": "839241",
+      "url": "https://testnet.bscscan.com/tx/0x3d5af06d9162fb482e2e7170cb009775da022f27bdb286818e159968ca4d6605"
+    },
+    {
+      "step": "F3 repay 100 cUSDCMock",
+      "tx": "0xe5217a4a01faab2f4260a71127ad46d7ead519365b5eb2e23c5340a1973a1aca",
+      "status": "success",
+      "gasUsed": "687401",
+      "url": "https://testnet.bscscan.com/tx/0xe5217a4a01faab2f4260a71127ad46d7ead519365b5eb2e23c5340a1973a1aca"
+    },
+    {
+      "step": "F3 withdraw 0.2 cWBNB (LTV 64.8%)",
+      "tx": "0xd39459d725831f7b40fc35039cc1c35b65c9602d71f5ec2d9897eee28e417460",
+      "status": "success",
+      "gasUsed": "923054",
+      "url": "https://testnet.bscscan.com/tx/0xd39459d725831f7b40fc35039cc1c35b65c9602d71f5ec2d9897eee28e417460"
+    },
+    {
+      "step": "F2 checkLiquidation (healthy)",
+      "tx": "0x90c50edc502fd326ff1e71d46fdeb7df742194a6530c973c48ab5c9187e0a407",
+      "status": "success",
+      "gasUsed": "385570",
+      "url": "https://testnet.bscscan.com/tx/0x90c50edc502fd326ff1e71d46fdeb7df742194a6530c973c48ab5c9187e0a407"
+    },
+    {
+      "step": "F2 relayer public decrypt (healthy)",
+      "detail": "cleartext=false"
+    },
+    {
+      "step": "F2 settleLiquidation (healthy)",
+      "tx": "0x5f7b1a77a8bb475f800c9e1d51296452964c7bd29e9f9f6cb3b9007196f4b0df",
+      "status": "success",
+      "gasUsed": "389853",
+      "url": "https://testnet.bscscan.com/tx/0x5f7b1a77a8bb475f800c9e1d51296452964c7bd29e9f9f6cb3b9007196f4b0df"
+    },
+    {
+      "step": "F2 oracle.dropPriceBps(2500)",
+      "tx": "0xbedaff832f38e7390ebb3cef5062eaace7ea5ef6d2c394d945641aeb8aa567d1",
+      "status": "success",
+      "gasUsed": "29624",
+      "url": "https://testnet.bscscan.com/tx/0xbedaff832f38e7390ebb3cef5062eaace7ea5ef6d2c394d945641aeb8aa567d1"
+    },
+    {
+      "step": "F2 checkLiquidation (after -25%)",
+      "tx": "0xc7e4b4f8aa9f8f7ab3babcca4ffb77190f7e557d7c096ca2a4192064544e6483",
+      "status": "success",
+      "gasUsed": "351370",
+      "url": "https://testnet.bscscan.com/tx/0xc7e4b4f8aa9f8f7ab3babcca4ffb77190f7e557d7c096ca2a4192064544e6483"
+    },
+    {
+      "step": "F2 relayer public decrypt (after -25%)",
+      "detail": "cleartext=true"
+    },
+    {
+      "step": "F2 settleLiquidation (liquidatable)",
+      "tx": "0xc39bdac08d9abb972a63a1143fbc03c892cf19c8d3e699fffc1ea41b570b9471",
+      "status": "success",
+      "gasUsed": "869388",
+      "url": "https://testnet.bscscan.com/tx/0xc39bdac08d9abb972a63a1143fbc03c892cf19c8d3e699fffc1ea41b570b9471"
+    },
+    {
+      "step": "cleanup oracle.resetPrice",
+      "tx": "0x26ddf4c7447fbc0b27c6ebdaec95c4fe0344da0371c0917c7f1f3677b43205bc",
+      "status": "success",
+      "gasUsed": "28425",
+      "url": "https://testnet.bscscan.com/tx/0x26ddf4c7447fbc0b27c6ebdaec95c4fe0344da0371c0917c7f1f3677b43205bc"
+    }
+  ],
+  "checks": [
+    {
+      "check": "F1 borrow 800 credited",
+      "ok": true,
+      "detail": "debt reached 800000000 (verified by user decryption in the previous run)"
+    },
+    {
+      "check": "F1 >75% LTV borrow is a branchless no-op (tx succeeded, debt unchanged)",
+      "ok": true,
+      "detail": "debt stayed 800000000 (verified in the previous run)"
+    },
+    {
+      "check": "F3 debt after repay is 700",
+      "ok": true,
+      "detail": "debt=700000000"
+    },
+    {
+      "check": "F3 collateral after withdraw is 1.8",
+      "ok": true,
+      "detail": "collateral=1800000"
+    },
+    {
+      "check": "F2 pending lock set",
+      "ok": true,
+      "detail": "requestId=1"
+    },
+    {
+      "check": "F2 relayer public decryption returns false for healthy position",
+      "ok": true,
+      "detail": "cleartext=false"
+    },
+    {
+      "check": "F2 healthy settlement emitted LiquidationCheckHealthy",
+      "ok": true,
+      "detail": "events=1"
+    },
+    {
+      "check": "F2 lock released after healthy settlement",
+      "ok": true,
+      "detail": "pending=false"
+    },
+    {
+      "check": "F2 healthy position intact",
+      "ok": true,
+      "detail": "collateral=1800000 debt=700000000"
+    },
+    {
+      "check": "F2 oracle dropped 25% to $450",
+      "ok": true,
+      "detail": "price=450000000"
+    },
+    {
+      "check": "F2 relayer public decryption returns true after -25% drop",
+      "ok": true,
+      "detail": "cleartext=true"
+    },
+    {
+      "check": "F2 VaultLiquidated event emitted",
+      "ok": true,
+      "detail": "events=1"
+    },
+    {
+      "check": "F2 lock released after liquidation",
+      "ok": true,
+      "detail": "pending=false"
+    },
+    {
+      "check": "F2 liquidated position zeroed",
+      "ok": true,
+      "detail": "collateral=0 debt=0"
+    },
+    {
+      "check": "cleanup oracle restored to $600.00",
+      "ok": true,
+      "detail": "price=600000000"
+    }
+  ],
+  "deployerBalanceAfter": "0.29816733564"
+}
