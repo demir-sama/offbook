@@ -12,6 +12,7 @@ import {
   Home,
   Info,
   Layers,
+  MessageCircleQuestion,
   ShieldCheck,
   Vault,
   Volume2,
@@ -26,6 +27,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { useSound } from "./SoundProvider";
 import { OffBookMark, OffBookWordmark } from "./OffBookLogo";
 import { cx } from "./ui";
+import { openSkillAgent } from "./SkillAgentDrawer";
 
 export function CornerSidebar({
   open,
@@ -186,6 +188,28 @@ export function CornerSidebar({
                   })}
                 </nav>
               </div>
+
+              {/* Ask the Skill Agent */}
+              <motion.button
+                type="button"
+                data-sound="custom"
+                whileTap={{ scale: 0.97 }}
+                transition={APPLE_TAP_SPRING}
+                onClick={() => {
+                  onClose();
+                  window.setTimeout(() => openSkillAgent(), 180);
+                }}
+                className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-2xl border border-emerald/35 bg-emerald/10 px-3.5 py-2.5 text-left transition-colors hover:bg-emerald/15"
+              >
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald/35 bg-emerald/15">
+                  <MessageCircleQuestion className="h-4 w-4 text-emerald" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-fg">{t.assistant.askAgent}</span>
+                  <span className="block truncate text-[11px] text-muted">{t.assistant.askAgentHint}</span>
+                </span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald shadow-[0_0_8px_var(--emerald)]" />
+              </motion.button>
 
               {/* Quick controls */}
               <div className="rounded-2xl border border-line bg-panel/65 p-3.5">

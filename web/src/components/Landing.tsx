@@ -3,6 +3,7 @@
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { ProductShowcase } from "./ProductShowcase";
+import { SkillAgentSection } from "./SkillAgentSection";
 import {
   HeroBoard,
   HowItWorksBoard,
@@ -28,6 +29,7 @@ export function Landing() {
         <ProductShowcase />
         <ProblemBoard />
         <HowItWorksBoard />
+        <SkillAgentSection />
         <UseCasesBoard />
         <TrustExploreBoard stats={stats} />
       </main>

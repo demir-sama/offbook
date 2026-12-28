@@ -14,6 +14,7 @@ import {
   playDrawer as rawDrawer,
   playThreshold as rawThreshold,
   playToggle as rawToggle,
+  installAudioUnlock,
 } from "@/lib/sound";
 
 const STORAGE_KEY = "offbook-sound";
@@ -104,7 +105,10 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     if (getSoundSnapshot()) rawThreshold();
   }, []);
 
-  // Global whisper-quiet click feedback across every interactive element on the site.
+  // Mobile Safari/Chrome: unlock + wake the AudioContext synchronously on the first user gesture.
+  useEffect(() => installAudioUnlock(), []);
+
+  // Global click feedback across every interactive element on the site.
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       if (!getSoundSnapshot()) return;
