@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useSpring, useTransform } from "motion/react";
 import { APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { ScrollScaleVisual } from "./KineticText";
 import { useLanguage } from "./LanguageProvider";
+import { useSound } from "./SoundProvider";
 import { ArrowRight, Eye, EyeOff, TrendingDown } from "lucide-react";
 
 const COLLATERAL_BNB = 2;
@@ -85,12 +86,20 @@ export function CrashSimulator() {
   const [price, setPrice] = useState(START_PRICE);
   const reduce = usePrefersReducedMotion();
   const { lang, t } = useLanguage();
+  const sound = useSound();
+  const prevLiqRef = useRef(false);
   const s = t.simulator;
 
   const collateralUsd = COLLATERAL_BNB * price;
   const ltv = (DEBT_USD / collateralUsd) * 100;
   const dropPct = ((START_PRICE - price) / START_PRICE) * 100;
   const liquidatable = price < LIQ_PRICE;
+  useEffect(() => {
+    if (liquidatable && !prevLiqRef.current) {
+      sound.playThreshold();
+    }
+    prevLiqRef.current = liquidatable;
+  }, [liquidatable, sound]);
   const status = liquidatable
     ? {
         label: s.liquidatable,

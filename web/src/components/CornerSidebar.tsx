@@ -14,6 +14,8 @@ import {
   Layers,
   ShieldCheck,
   Vault,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { APPLE_DRAG_SPRING, APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
@@ -21,6 +23,7 @@ import { addresses, addressUrl } from "@/lib/deployments";
 import { useLanguage } from "./LanguageProvider";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { useSound } from "./SoundProvider";
 import { OffBookMark, OffBookWordmark } from "./OffBookLogo";
 import { cx } from "./ui";
 
@@ -33,6 +36,7 @@ export function CornerSidebar({
 }) {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const sound = useSound();
   const reduce = usePrefersReducedMotion();
 
   // Close on Escape
@@ -192,6 +196,35 @@ export function CornerSidebar({
                   <LanguageSwitch layoutScope="sidebar" />
                   <ThemeSwitch />
                 </div>
+                <motion.button
+                  type="button"
+                  data-sound="custom"
+                  role="switch"
+                  aria-checked={sound.enabled}
+                  whileTap={{ scale: 0.97 }}
+                  transition={APPLE_TAP_SPRING}
+                  onClick={() => sound.toggle()}
+                  className="mt-3 flex min-h-[40px] w-full cursor-pointer items-center justify-between rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-linestrong"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {sound.enabled ? (
+                      <Volume2 className="h-4 w-4 text-emerald" />
+                    ) : (
+                      <VolumeX className="h-4 w-4 text-faint" />
+                    )}
+                    <span>{t.nav.soundLabel}</span>
+                  </span>
+                  <span
+                    className={cx(
+                      "num rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]",
+                      sound.enabled
+                        ? "border-emerald/40 bg-emerald/15 text-emerald"
+                        : "border-line bg-bg/60 text-faint",
+                    )}
+                  >
+                    {sound.enabled ? t.nav.soundOn : t.nav.soundOff}
+                  </span>
+                </motion.button>
               </div>
             </div>
 

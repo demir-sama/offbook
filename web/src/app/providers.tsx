@@ -10,6 +10,7 @@ import { SessionProvider } from "@/lib/session";
 import { APPLE_SPRING } from "@/lib/motion";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { SoundProvider } from "@/components/SoundProvider";
 import { WalletModalProvider } from "@/components/WalletModal";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -30,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <MotionConfig reducedMotion="user" transition={APPLE_SPRING}>
       <ThemeProvider>
         <LanguageProvider>
+          <SoundProvider>
           <WagmiProvider config={wagmiConfig}>
             <QueryClientProvider client={queryClient}>
               <TxLogProvider>
@@ -39,6 +41,7 @@ export function Providers({ children }: { children: ReactNode }) {
               </TxLogProvider>
             </QueryClientProvider>
           </WagmiProvider>
+          </SoundProvider>
         </LanguageProvider>
       </ThemeProvider>
     </MotionConfig>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSound } from "./SoundProvider";
+
 import {
   createContext,
   useCallback,
@@ -34,6 +36,7 @@ export function useWalletModal() {
 export function WalletModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [origin, setOrigin] = useState<OriginPoint>(null);
+  const sound = useSound();
 
   const open = useCallback((triggerEl?: HTMLElement | null) => {
     if (triggerEl && typeof triggerEl.getBoundingClientRect === "function" && typeof window !== "undefined") {
@@ -47,10 +50,14 @@ export function WalletModalProvider({ children }: { children: ReactNode }) {
     } else {
       setOrigin(null);
     }
+    sound.playDrawer(true);
     setOpen(true);
-  }, []);
+  }, [sound]);
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    sound.playDrawer(false);
+    setOpen(false);
+  }, [sound]);
   const value = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen]);
 
   return (

@@ -23,6 +23,42 @@ export const I18N = {
       viewVault: "Vault on BscScan",
       githubRepo: "GitHub Repo",
       swipeHint: "Swipe right or press Esc to close",
+      soundLabel: "Sound Effects",
+      soundOn: "Sound On",
+      soundOff: "Muted",
+    },
+    showcase: {
+      chapter: "[LIVE DEMO]",
+      label: "Live Product Walkthrough",
+      title: "See OffBook running live on BNB Chain.",
+      subtitle:
+        "Real screen recordings captured straight from our live BSC Testnet deployment and Neon Postgres indexer — zero mockups, zero slides.",
+      liveRecordingBadge: "LIVE RECORDING",
+      playLabel: "Play",
+      pauseLabel: "Pause",
+      chapters: [
+        {
+          title: "Live Analytics & Postgres Proof",
+          shortDesc: "Real indexed encrypted ops, oracle price curve, and live JSON proof inspector.",
+          caption:
+            "Every vault operation is indexed into Neon Postgres with 0 bytes of plaintext stored — inspect live charts, oracle snapshots, and raw API payloads.",
+          cta: "Try /analytics",
+        },
+        {
+          title: "Blind Liquidation Simulator",
+          shortDesc: "Watch private LTV climb past 80% while MEV bots stay completely blinded.",
+          caption:
+            "As BNB drops 25%, your private gauge turns red at 88.9% LTV while public scanners still see HIDDEN — only a single true/false check leaves the vault.",
+          cta: "Try Simulator",
+        },
+        {
+          title: "Markets, Risk Curve & EN/中文",
+          shortDesc: "Confidential position planner, sensitivity curve, bilingual toggle, and corner drawer.",
+          caption:
+            "Model your exact Health Factor and liquidation buffer across BNB shocks, then flip the entire protocol seamlessly between English and 中文.",
+          cta: "Open /markets",
+        },
+      ],
     },
     footer: {
       tagline:
@@ -372,6 +408,42 @@ export const I18N = {
       viewVault: "BscScan 合约",
       githubRepo: "GitHub 仓库",
       swipeHint: "向右滑动或按 Esc 关闭",
+      soundLabel: "交互音效",
+      soundOn: "音效开启",
+      soundOff: "音效静音",
+    },
+    showcase: {
+      chapter: "[实机演示]",
+      label: "产品实机录像",
+      title: "亲眼见证 OffBook 在 BNB Chain 实时运行。",
+      subtitle:
+        "直接录制自线上 BSC 测试网与 Neon Postgres 实时索引器 —— 零概念假图，100% 真实链上数据与交互。",
+      liveRecordingBadge: "实机录制",
+      playLabel: "播放",
+      pauseLabel: "暂停",
+      chapters: [
+        {
+          title: "实时数据分析与零明文证明",
+          shortDesc: "真实链上加密操作统计、预言机价格曲线与实时 API 证明检查器。",
+          caption:
+            "每一笔金库操作均实时索引至 Neon Postgres 且存储 0 字节明文 —— 直观查看交互式图表、预言机快照与原始接口响应。",
+          cta: "体验数据分析",
+        },
+        {
+          title: "盲清算实时模拟",
+          shortDesc: "BNB 暴跌跌破 80% 线时，MEV 机器人依旧完全看不到你的仓位。",
+          caption:
+            "当 BNB 下跌 25% 触发 88.9% LTV 时，公开扫描器中抵押品与债务仍为 HIDDEN，仅向外输出一个盲化布尔结果。",
+          cta: "体验模拟器",
+        },
+        {
+          title: "保密市场、风险曲线与双语切换",
+          shortDesc: "零钱包风险规划器、清算敏感度曲线、中英文切换与侧边抽屉。",
+          caption:
+            "在多档 BNB 价格冲击下精确测算健康因子与清算缓冲，并一键切换全站中英文与液态玻璃侧边导航栏。",
+          cta: "打开市场中心",
+        },
+      ],
     },
     footer: {
       tagline:

@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { APPLE_SPRING, APPLE_TAP_SPRING } from "@/lib/motion";
 import { useLanguage } from "./LanguageProvider";
+import { useSound } from "./SoundProvider";
 import { cx } from "./ui";
 
 export function LanguageSwitch({
@@ -13,6 +14,7 @@ export function LanguageSwitch({
   className?: string;
 }) {
   const { lang, setLang } = useLanguage();
+  const sound = useSound();
 
   return (
     <div
@@ -36,7 +38,11 @@ export function LanguageSwitch({
             type="button"
             whileTap={{ scale: 0.97 }}
             transition={APPLE_TAP_SPRING}
-            onClick={() => setLang(opt.id)}
+            data-sound="custom"
+            onClick={() => {
+              if (lang !== opt.id) sound.playToggle(opt.id === "en");
+              setLang(opt.id);
+            }}
             aria-pressed={active}
             className={cx(
               "relative inline-flex min-h-[32px] cursor-pointer items-center justify-center rounded-full px-2.5 text-xs font-semibold tracking-wide transition-colors",

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useDisconnect } from "wagmi";
-import { ArrowRight, Menu, Wallet, X } from "lucide-react";
+import {ArrowRight, Menu, Wallet, X, Volume2, VolumeX } from "lucide-react";
 import { useSwitchToBscTestnet } from "@/lib/use-switch-bsc";
 import { useWalletState } from "@/lib/use-offbook";
 import { APPLE_SPRING, APPLE_TAP_SPRING } from "@/lib/motion";
@@ -15,6 +15,7 @@ import { useLanguage } from "./LanguageProvider";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { CornerSidebar } from "./CornerSidebar";
+import { useSound } from "./SoundProvider";
 import { Button, cx } from "./ui";
 import { OffBookMark, OffBookWordmark } from "./OffBookLogo";
 
@@ -28,6 +29,7 @@ export function Header() {
   const { lang, toggleLang, t } = useLanguage();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const sound = useSound();
 
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
@@ -106,6 +108,25 @@ export function Header() {
             >
               {lang === "en" ? "中文" : "EN"}
             </motion.button>
+            <motion.button
+              type="button"
+              data-sound="custom"
+              role="switch"
+              aria-checked={sound.enabled}
+              aria-label={sound.enabled ? t.nav.soundOn : t.nav.soundOff}
+              title={sound.enabled ? t.nav.soundOn : t.nav.soundOff}
+              whileTap={{ scale: 0.95 }}
+              transition={APPLE_TAP_SPRING}
+              onClick={() => sound.toggle()}
+              className={cx(
+                "hidden h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border transition-colors sm:inline-flex",
+                sound.enabled
+                  ? "border-line bg-panel text-emerald hover:border-linestrong"
+                  : "border-line bg-panel text-faint hover:border-linestrong hover:text-muted",
+              )}
+            >
+              {sound.enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </motion.button>
             <ThemeSwitch />
 
             {inApp && (
@@ -165,7 +186,11 @@ export function Header() {
               type="button"
               whileTap={{ scale: 0.95 }}
               transition={APPLE_TAP_SPRING}
-              onClick={() => setSidebarOpen((v) => !v)}
+              data-sound="custom"
+              onClick={() => {
+                sound.playDrawer(!sidebarOpen);
+                setSidebarOpen((v) => !v);
+              }}
               aria-label={t.nav.menu}
               aria-expanded={sidebarOpen}
               className="inline-flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-full border border-line bg-panel text-fg transition-colors hover:border-line-strong sm:h-[40px] sm:w-[40px]"
@@ -176,7 +201,7 @@ export function Header() {
         </div>
       </header>
 
-      <CornerSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <CornerSidebar open={sidebarOpen} onClose={() => { sound.playDrawer(false); setSidebarOpen(false); }} />
     </>
   );
 }
