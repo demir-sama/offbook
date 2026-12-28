@@ -29,7 +29,7 @@ type RawLog = {
   logIndex: Hex;
 };
 
-async function fallbackRpcActivity(limit: number, eventFilter: string | null, borrowerFilter: string | null) {
+async function fallbackRpcActivity(limit: number, offset: number, eventFilter: string | null, borrowerFilter: string | null) {
   const latestHex = await rpcCall<Hex>("eth_blockNumber");
   const latest = BigInt(latestHex);
   const start = latest > VAULT_DEPLOY_BLOCK + 20_000n ? latest - 20_000n : VAULT_DEPLOY_BLOCK;
@@ -62,7 +62,7 @@ async function fallbackRpcActivity(limit: number, eventFilter: string | null, bo
     }
   }
   items.sort((a, b) => Number(BigInt(b.blockNumber) - BigInt(a.blockNumber)) || b.logIndex - a.logIndex);
-  return { events: items.slice(0, limit), latestBlock: latest.toString(), source: "rpc-fallback" as const };
+  return { events: items.slice(offset, offset + limit), latestBlock: latest.toString(), source: "rpc-fallback" as const };
 }
 
 export async function GET(req: Request) {
@@ -84,8 +84,10 @@ export async function GET(req: Request) {
   const borrowerFilter = borrowerParam ? borrowerParam.toLowerCase() : null;
   const limitRaw = Number(url.searchParams.get("limit") ?? 25);
   const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(1, Math.floor(limitRaw)), 100) : 25;
+  const offsetRaw = Number(url.searchParams.get("offset") ?? 0);
+  const offset = Number.isFinite(offsetRaw) ? Math.min(Math.max(0, Math.floor(offsetRaw)), 10_000) : 0;
 
-  const cacheKey = `offbook:activity:${eventFilter ?? "*"}:${borrowerFilter ?? "*"}:${limit}`;
+  const cacheKey = `offbook:activity:${eventFilter ?? "*"}:${borrowerFilter ?? "*"}:${limit}:${offset}`;
   const cached = await cacheGet<Record<string, unknown>>(cacheKey);
   if (cached) {
     return NextResponse.json({ ...cached, cached: true }, {
@@ -115,7 +117,7 @@ export async function GET(req: Request) {
           FROM vault_events
           WHERE event_name = ${eventFilter} AND borrower = ${borrowerFilter}
           ORDER BY block_number DESC, log_index DESC
-          LIMIT ${limit}
+          LIMIT ${limit} OFFSET ${offset}
         `) as typeof rows;
       } else if (eventFilter) {
         rows = (await sql`
@@ -123,7 +125,7 @@ export async function GET(req: Request) {
           FROM vault_events
           WHERE event_name = ${eventFilter}
           ORDER BY block_number DESC, log_index DESC
-          LIMIT ${limit}
+          LIMIT ${limit} OFFSET ${offset}
         `) as typeof rows;
       } else if (borrowerFilter) {
         rows = (await sql`
@@ -131,14 +133,14 @@ export async function GET(req: Request) {
           FROM vault_events
           WHERE borrower = ${borrowerFilter}
           ORDER BY block_number DESC, log_index DESC
-          LIMIT ${limit}
+          LIMIT ${limit} OFFSET ${offset}
         `) as typeof rows;
       } else {
         rows = (await sql`
           SELECT event_name, tx_hash, block_number::text, log_index, borrower, request_id
           FROM vault_events
           ORDER BY block_number DESC, log_index DESC
-          LIMIT ${limit}
+          LIMIT ${limit} OFFSET ${offset}
         `) as typeof rows;
       }
 
@@ -164,7 +166,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const fb = await fallbackRpcActivity(limit, eventFilter, borrowerFilter);
+    const fb = await fallbackRpcActivity(limit, offset, eventFilter, borrowerFilter);
     const payload = { ...fb, deployed: true, count: fb.events.length };
     await cacheSet(cacheKey, payload, 10);
     return NextResponse.json(payload, {

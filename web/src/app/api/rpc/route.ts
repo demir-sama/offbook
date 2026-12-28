@@ -149,7 +149,9 @@ export async function POST(req: Request) {
     }
   }
 
+  const status = !isBatch && forward.length === 0 && rejected.size > 0 ? 403 : 200;
   return NextResponse.json(isBatch ? out : out[0], {
+    status,
     headers: { ...CORS_HEADERS, ...rl.headers, "cache-control": "no-store", "x-offbook-upstream": upstream },
   });
 }

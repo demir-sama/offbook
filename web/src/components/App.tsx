@@ -26,8 +26,15 @@ function isTab(v: string | null): v is TabId {
 /** Dedicated live vault workspace (/app). */
 export function App() {
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState<TabId>(isTab(initialTab) ? initialTab : "dashboard");
+  const urlTab = searchParams.get("tab");
+  const [override, setOverride] = useState<{ forUrl: string | null; tab: TabId } | null>(null);
+  const tab: TabId =
+    override && override.forUrl === urlTab
+      ? override.tab
+      : isTab(urlTab)
+        ? urlTab
+        : "dashboard";
+  const setTab = (next: TabId) => setOverride({ forUrl: urlTab, tab: next });
   const reduce = usePrefersReducedMotion();
   const { t } = useLanguage();
 
@@ -59,13 +66,15 @@ export function App() {
           </div>
 
           {/* 4-Tab Apple Spring Switcher */}
-          <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-panel/70 p-1.5 sm:inline-flex sm:flex-wrap sm:rounded-full">
+          <div role="tablist" aria-label={t.app.title} className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-panel/70 p-1.5 sm:inline-flex sm:flex-wrap sm:rounded-full">
             {tabs.map((item) => {
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setTab(item.id)}
                   className={cx(
                     "relative flex min-h-[46px] cursor-pointer items-center justify-center rounded-xl px-2 py-2 text-center text-[13px] font-medium leading-tight transition-colors sm:rounded-full sm:px-4 sm:text-sm",

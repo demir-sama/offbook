@@ -38,21 +38,38 @@ export async function GET(req: Request) {
   let liquidatedCount = 0;
 
   if (sql) {
-    await ensureSchema();
-    await syncEvents().catch(() => undefined);
-    const [bRows, cRows] = await Promise.all([
-      sql`SELECT DISTINCT borrower FROM vault_events WHERE borrower IS NOT NULL ORDER BY borrower LIMIT 25`,
-      sql`SELECT event_name, COUNT(*)::int AS count FROM vault_events WHERE event_name IN ('LiquidationCheckHealthy', 'VaultLiquidated') GROUP BY event_name`,
-    ]);
-    borrowers = bRows.map((r) => String(r.borrower) as Address);
-    for (const r of cRows) {
-      if (r.event_name === "LiquidationCheckHealthy") settledHealthyCount = Number(r.count ?? 0);
-      if (r.event_name === "VaultLiquidated") liquidatedCount = Number(r.count ?? 0);
+    try {
+      await ensureSchema();
+      await syncEvents().catch(() => undefined);
+      const [bRows, cRows] = await Promise.all([
+        sql`SELECT DISTINCT borrower FROM vault_events WHERE borrower IS NOT NULL ORDER BY borrower LIMIT 25`,
+        sql`SELECT event_name, COUNT(*)::int AS count FROM vault_events WHERE event_name IN ('LiquidationCheckHealthy', 'VaultLiquidated') GROUP BY event_name`,
+      ]);
+      borrowers = bRows.map((r) => String(r.borrower) as Address);
+      for (const r of cRows) {
+        if (r.event_name === "LiquidationCheckHealthy") settledHealthyCount = Number(r.count ?? 0);
+        if (r.event_name === "VaultLiquidated") liquidatedCount = Number(r.count ?? 0);
+      }
+    } catch {
+      // Degrade gracefully if Postgres is momentarily unreachable
     }
   }
 
-  const latestHex = await rpcCall<Hex>("eth_blockNumber");
-  const lastCheckedBlock = BigInt(latestHex).toString();
+  let lastCheckedBlock: string;
+  try {
+    const latestHex = await rpcCall<Hex>("eth_blockNumber");
+    lastCheckedBlock = BigInt(latestHex).toString();
+  } catch (e) {
+    return NextResponse.json(
+      {
+        status: "degraded",
+        error: e instanceof Error ? e.message.split("\n")[0] : "RPC unavailable",
+        monitoredBorrowers: borrowers.length,
+        pendingChecks: [],
+      },
+      { status: 502, headers: { ...rl.headers, "cache-control": "no-store" } },
+    );
+  }
 
   const pendingChecks: Array<{
     borrower: Address;
