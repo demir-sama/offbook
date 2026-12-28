@@ -5,7 +5,7 @@ import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import type { Address, Hex } from "viem";
 import { addresses, BSC_TESTNET_CHAIN_ID } from "./deployments";
 import { ZERO_HANDLE } from "./constants";
-import { clearZamaSession, getZamaSdk, toBigint } from "./zama";
+import { clearZamaSession, getZamaSdk, isZeroHandle, toBigint } from "./zama";
 import { describeError, isUserRejection } from "./errors";
 
 export type DecryptedPosition = {
@@ -40,7 +40,7 @@ type Ctx = {
 
 const SessionContext = createContext<Ctx | null>(null);
 
-const isZero = (h?: Hex) => !h || h.toLowerCase() === ZERO_HANDLE;
+const isZero = (h?: Hex) => isZeroHandle(h);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { address } = useConnection();

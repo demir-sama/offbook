@@ -86,15 +86,36 @@ export async function clearZamaSession(): Promise<void> {
   }
 }
 
-export function toBigint(v: unknown): bigint {
+/** True for an empty / uninitialized ciphertext handle (bytes32(0)). */
+export function isZeroHandle(h: string | undefined | null): boolean {
+  if (!h) return true;
+  return /^0x0*$/.test(h.toLowerCase());
+}
+
+/**
+ * Normalize a decrypted clear value. @zama-fhe/sdk types ClearValue as
+ * TypedValue["value"] | bigint | string | undefined, but tolerate a raw TypedValue
+ * object ({ type, value }) as well.
+ */
+function unwrap(v: unknown): unknown {
+  if (v && typeof v === "object" && "value" in (v as Record<string, unknown>)) {
+    return (v as { value: unknown }).value;
+  }
+  return v;
+}
+
+export function toBigint(input: unknown): bigint {
+  const v = unwrap(input);
   if (typeof v === "bigint") return v;
   if (typeof v === "number") return BigInt(v);
   if (typeof v === "boolean") return v ? 1n : 0n;
   if (typeof v === "string" && /^\d+$/.test(v)) return BigInt(v);
+  if (typeof v === "string" && /^0x[0-9a-fA-F]+$/.test(v)) return BigInt(v);
   throw new Error("Unexpected decrypted value type");
 }
 
-export function toBool(v: unknown): boolean {
+export function toBool(input: unknown): boolean {
+  const v = unwrap(input);
   if (typeof v === "boolean") return v;
   if (typeof v === "bigint" || typeof v === "number") return v !== 0 && v !== 0n;
   if (typeof v === "string") return v === "true" || v === "1";
@@ -104,6 +125,7 @@ export function toBool(v: unknown): boolean {
 export type PublicDecryptResult = { value: boolean; proof: Hex; abiEncodedClearValues: Hex };
 
 export async function publicDecryptFlag(sdk: ZamaSDK, handle: Hex): Promise<PublicDecryptResult> {
+  if (isZeroHandle(handle)) throw new Error("No publicly decryptable liquidation flag for this borrower.");
   const res = await sdk.decryption.decryptPublicValues([handle]);
   const raw = res.clearValues[handle] ?? res.clearValues[handle.toLowerCase() as Hex];
   return { value: toBool(raw), proof: res.decryptionProof, abiEncodedClearValues: res.abiEncodedClearValues };

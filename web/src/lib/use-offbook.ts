@@ -163,45 +163,26 @@ export function useContractWriter() {
 
 export type VaultActivity = { hash: Hex; label: string; block: bigint; borrower?: string };
 
-const vaultEventsAbi = offBookVaultAbi;
 
-/** Recent OffBookVault events from BSC Testnet (last ~20k blocks), newest first. */
+
+/** Recent OffBookVault public events, served by /api/activity (cached, multi-RPC failover). Newest first. */
 export function useVaultActivity() {
-  const client = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   return useQuery({
     queryKey: ["offbook", "activity"],
-    enabled: contractsDeployed && !!client,
+    enabled: contractsDeployed,
     refetchInterval: 15_000,
     queryFn: async (): Promise<VaultActivity[]> => {
-      if (!client) return [];
-      const latest = await client.getBlockNumber();
-      const fromBlock = latest > 20_000n ? latest - 20_000n : 0n;
-      const logs = await client.getContractEvents({
-        address: addresses.vault,
-        abi: vaultEventsAbi,
-        fromBlock,
-        toBlock: latest,
-      });
-      const labels: Record<string, string> = {
-        CollateralDeposited: "Deposit",
-        Borrowed: "Borrow",
-        Repaid: "Repay",
-        CollateralWithdrawn: "Withdraw",
-        LiquidityFunded: "Liquidity funded",
-        LiquidationCheckRequested: "Blind liquidation check",
-        LiquidationCheckHealthy: "Check settled: healthy",
-        VaultLiquidated: "Vault liquidated",
+      const res = await fetch("/api/activity", { cache: "no-store" });
+      if (!res.ok) throw new Error("Activity feed unavailable (HTTP " + res.status + ")");
+      const body = (await res.json()) as {
+        events: { event: string; label: string; txHash: Hex; blockNumber: string; borrower: string | null }[];
       };
-      return logs
-        .filter((l) => l.eventName && labels[l.eventName])
-        .map((l) => ({
-          hash: l.transactionHash as Hex,
-          label: labels[l.eventName as string],
-          block: l.blockNumber ?? 0n,
-          borrower: (l.args as { borrower?: string } | undefined)?.borrower,
-        }))
-        .sort((a, b) => (a.block === b.block ? 0 : a.block > b.block ? -1 : 1))
-        .slice(0, 12);
+      return body.events.map((e) => ({
+        hash: e.txHash,
+        label: e.label,
+        block: BigInt(e.blockNumber),
+        borrower: e.borrower ?? undefined,
+      }));
     },
   });
 }
