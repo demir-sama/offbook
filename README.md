@@ -4,7 +4,7 @@
 
 BNB Chain Privacy Hackathon · Zama "Confidential Onchain Finance" track · Built by **Daniel Ocheli** ([@demir-sama](https://github.com/demir-sama))
 
-- **Live demo:** LIVE_DEMO_URL
+- **Live demo:** [https://offbook-eight.vercel.app](https://offbook-eight.vercel.app)
 - **Network:** BNB Smart Chain Testnet (chain id 97)
 - **Stack:** Zama FHEVM (`@fhevm/solidity` 0.14.9), OpenZeppelin Confidential Contracts ERC-7984 (0.5.3), Hardhat 3, Next.js 16, viem, wagmi, `@zama-fhe/sdk` 3.10.0
 
