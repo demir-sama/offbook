@@ -95,7 +95,7 @@ export function Header() {
 
           {/* Right: Language + Theme + App/Wallet CTA + Corner Sidebar Toggle */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <LanguageSwitch layoutScope="header" className="hidden sm:inline-flex" />
+            <div className="hidden sm:inline-flex"><LanguageSwitch layoutScope="header" /></div>
             <motion.button
               type="button"
               whileTap={{ scale: 0.95 }}
@@ -148,7 +148,7 @@ export function Header() {
                     <span className="num">{shortAddress(address)}</span>
                   </Button>
                 )}
-                <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="inline-flex">
+                <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="hidden sm:inline-flex">
                   <Link
                     href="/app"
                     className="group inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-3 py-1.5 text-xs font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_26px_-12px_rgba(62,224,161,0.8)] transition-[filter] hover:brightness-105 sm:min-h-[40px] sm:px-4 sm:text-sm"

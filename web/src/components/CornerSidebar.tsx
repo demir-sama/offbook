@@ -84,7 +84,7 @@ export function CornerSidebar({
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, x: 0, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, x: 28, y: -10 }}
             transition={APPLE_SPRING}
-            style={{ transformOrigin: "top right" }}
+            style={{ transformOrigin: "top right", position: "fixed", top: 12, right: 12, bottom: 12, left: "auto" }}
             drag={reduce ? false : "x"}
             dragConstraints={{ left: 0, right: 320 }}
             dragElastic={{ left: 0.06, right: 0.4 }}
