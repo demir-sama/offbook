@@ -148,7 +148,7 @@ export function Liquidation() {
             <div className="num mt-1 text-3xl text-fg">{formatUsdPrice(d?.price)}</div>
             <div className="num text-[11px] text-faint">6 decimals · raw {d?.price?.toString() ?? "—"}</div>
           </div>
-          <div className="rounded border border-amber/30 bg-amber/5 p-3">
+          <div className="rounded-2xl border border-amber/30 bg-amber/[0.07] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
             <div className="text-xs text-amber">Demo controls are permissionless on testnet so judges can simulate a crash. Never use this oracle on mainnet; swap in a Chainlink/Pyth adapter.</div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="amber" disabled={!ready || !!oracleBusy} loading={oracleBusy === "Oracle −10%"} onClick={() => oracleCall("dropPriceBps", 1000, "Oracle −10%")}>−10%</Button>
@@ -190,7 +190,7 @@ export function Liquidation() {
           </div>
           {pending && !running && <Notice tone="amber">A check is pending for this borrower. Position changes are locked until it is settled. Anyone can resume settlement.</Notice>}
           {revealed && (
-            <div className="rounded border border-line bg-bg/60 p-3">
+            <div className="glass-inset rounded-2xl p-3.5">
               <div className="text-[11px] uppercase tracking-[0.12em] text-faint">Publicly revealed value</div>
               <div className={`num mt-1 text-2xl ${revealed.value ? "text-crimson" : "text-emerald"}`}>{String(revealed.value)}</div>
               <div className="mt-1 text-xs text-muted">One boolean. 0 bytes of collateral, debt, LTV or liquidation price were revealed.</div>

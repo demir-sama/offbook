@@ -9,7 +9,7 @@ import { useTxLog } from "@/lib/tx-log";
 import { addresses, contractsDeployed } from "@/lib/deployments";
 import { ZERO_HANDLE } from "@/lib/constants";
 import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, shortHex } from "@/lib/math";
-import { AddressLink, Badge, Button, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
+import { AddressLink, Badge, Button, LtvGauge, Notice, Panel, Scramble, Stat, Stepper, TxLink, type Step } from "./ui";
 
 function handlesOf(d: ReturnType<typeof useProtocolData>["data"]) {
   return {
@@ -46,12 +46,16 @@ export function PrivateView() {
       eyebrow="Borrower private view"
       title={<span className="flex items-center gap-2"><Eye className="h-4 w-4 text-emerald" /> What you see</span>}
       right={mine ? <Badge tone="emerald">Decrypted · session only</Badge> : <Badge><Lock className="h-3 w-3" /> Encrypted</Badge>}
+      tone="warm"
       className="h-full"
     >
       {!mine ? (
         <div className="space-y-4">
-          <div className="rounded border border-dashed border-line bg-bg/50 px-4 py-8 text-center">
-            <Lock className="mx-auto h-6 w-6 text-faint" />
+          <div className="glass-inset relative overflow-hidden rounded-2xl px-4 py-9 text-center">
+            <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" style={{ background: "radial-gradient(60% 80% at 50% 0%, rgba(243,186,47,0.16), transparent 70%)" }} />
+            <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
+              <Lock className="h-5 w-5 text-gold" />
+            </div>
             <div className="mt-2 text-sm text-fg">Encrypted · EIP-712 signature required</div>
             <p className="mx-auto mt-1 max-w-sm text-xs text-muted">
               Only the wallet that owns this position can decrypt it. The decryption key stays in memory for this session and is never written to localStorage.
@@ -74,8 +78,8 @@ export function PrivateView() {
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Collateral" value={<>{formatToken(mine.collateral)} <span className="text-xs text-muted">cWBNB</span></>} />
-            <Stat label="Debt" value={<>{formatToken(mine.debt)} <span className="text-xs text-muted">cUSDCMock</span></>} />
+            <Stat label="Collateral" value={<><Scramble text={formatToken(mine.collateral)} /> <span className="text-xs text-muted">cWBNB</span></>} />
+            <Stat label="Debt" value={<><Scramble text={formatToken(mine.debt)} /> <span className="text-xs text-muted">cUSDCMock</span></>} />
             <Stat
               label="Current LTV"
               value={formatBps(ltv)}
@@ -122,7 +126,13 @@ function HandleRow({ label, handle }: { label: string; handle?: string }) {
     <div className="flex flex-col gap-1 border-b border-line py-2 last:border-0 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-xs text-muted">{label}</span>
       <span className="num break-all text-xs text-fg">
-        {empty ? <span className="text-faint">no position (0x0…0)</span> : <>ENCRYPTED <span className="text-muted">({handle})</span></>}
+        {empty ? <span className="text-faint">no position (0x0…0)</span> : (
+            <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              <span className="redacted w-16" aria-hidden="true" />
+              <span className="text-amber">ENCRYPTED</span>
+              <span className="text-muted">({shortHex(handle!, 10, 6)})</span>
+            </span>
+          )}
       </span>
     </div>
   );
@@ -142,9 +152,17 @@ export function PublicView() {
       eyebrow="Public / bot view"
       title={<span className="flex items-center gap-2"><EyeOff className="h-4 w-4 text-amber" /> What onchain trackers & bots see</span>}
       right={<Badge tone="amber">Ciphertext only</Badge>}
+      tone="smoked"
       className="h-full"
     >
       <div className="space-y-4">
+        <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-black/30 px-3 py-2">
+          <span className="num text-[10px] uppercase tracking-[0.18em] text-faint">Scanner feed · read-only</span>
+          <span className="num flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-crimson">
+            <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-crimson" /></span>
+            Watching
+          </span>
+        </div>
         <div>
           <HandleRow label="Collateral handle" handle={d?.collateralHandle} />
           <HandleRow label="Debt handle" handle={d?.debtHandle} />
@@ -155,7 +173,7 @@ export function PublicView() {
           ].map(([k, v]) => (
             <div key={k} className="flex items-center justify-between border-b border-line py-2 last:border-0">
               <span className="text-xs text-muted">{k}</span>
-              <span className="num text-xs text-amber">{v}</span>
+              <span className="num inline-flex items-center gap-2 text-xs text-amber"><span className="redacted w-12" aria-hidden="true" />{v}</span>
             </div>
           ))}
           <div className="flex items-center justify-between py-2">
@@ -164,7 +182,7 @@ export function PublicView() {
           </div>
         </div>
 
-        <div className="rounded border border-line bg-bg/50 p-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-black/30 p-3.5">
           <div className="flex items-center gap-2 text-xs font-medium text-fg">
             <ShieldAlert className="h-3.5 w-3.5 text-amber" /> Second wallet privacy test
           </div>
@@ -191,7 +209,7 @@ export function PublicView() {
             <span className="text-[11px] text-faint">BSC Testnet · onchain</span>
           </div>
           {activity.data && activity.data.length > 0 && (
-            <ul className="mb-2 divide-y divide-line rounded border border-line">
+            <ul className="mb-2 divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-black/20">
               {activity.data.map((e, i) => (
                 <li key={e.hash + i} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                   <span className="text-muted">
@@ -211,10 +229,10 @@ export function PublicView() {
           )}
           {log.entries.length === 0 ? (
             activity.data && activity.data.length > 0 ? null : (
-            <div className="rounded border border-dashed border-line px-3 py-4 text-center text-xs text-faint">{contractsDeployed ? "No recent vault transactions." : "Vault not deployed yet."}</div>
+            <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-faint">{contractsDeployed ? "No recent vault transactions." : "Vault not deployed yet."}</div>
           )
           ) : (
-            <ul className="divide-y divide-line rounded border border-line">
+            <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-black/20">
               {log.entries.map((e) => (
                 <li key={e.hash} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                   <span className="text-muted">{e.label}</span>
