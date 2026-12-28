@@ -23,10 +23,20 @@ const ALLOWED_METHODS = new Set([
   "eth_getBlockByNumber",
   "eth_getBlockByHash",
   "eth_getTransactionCount",
+  "eth_sendRawTransaction",
+  "eth_syncing",
+  "eth_accounts",
   "net_version",
+  "web3_clientVersion",
 ]);
 
-const MAX_BATCH = 20;
+const MAX_BATCH = 25;
+
+const CORS_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, GET, OPTIONS",
+  "access-control-allow-headers": "content-type, accept",
+};
 
 const rpcItemSchema = z.object({
   jsonrpc: z.string().optional(),
@@ -41,12 +51,16 @@ function reject(id: string | number | null | undefined, message: string, code = 
   return { jsonrpc: "2.0" as const, id: id ?? null, error: { code, message } };
 }
 
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(req: Request) {
   const rl = await checkRateLimit("rpc", clientIdentifier(req));
   if (!rl.allowed) {
     return NextResponse.json(
-      reject(null, "Rate limit exceeded (240 req / 60s)", -32005),
-      { status: 429, headers: { ...rl.headers, "cache-control": "no-store" } },
+      reject(null, "Rate limit exceeded (600 req / 60s)", -32005),
+      { status: 429, headers: { ...CORS_HEADERS, ...rl.headers, "cache-control": "no-store" } },
     );
   }
 
@@ -54,28 +68,31 @@ export async function POST(req: Request) {
   try {
     raw = await req.json();
   } catch {
-    return NextResponse.json(reject(null, "Parse error", -32700), { status: 400, headers: rl.headers });
+    return NextResponse.json(reject(null, "Parse error", -32700), { status: 400, headers: { ...CORS_HEADERS, ...rl.headers } });
   }
 
   const parsed = rpcPayloadSchema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json(
       reject(null, "Invalid JSON-RPC request payload", -32600),
-      { status: 400, headers: rl.headers },
+      { status: 400, headers: { ...CORS_HEADERS, ...rl.headers } },
     );
   }
 
   const isBatch = Array.isArray(parsed.data);
   const items: z.infer<typeof rpcItemSchema>[] = Array.isArray(parsed.data) ? parsed.data : [parsed.data];
 
-  // Fast Redis/memory cache for single hot read-only methods (eth_chainId: 300s, eth_blockNumber: 3s)
-  if (!isBatch && (items[0].method === "eth_chainId" || items[0].method === "eth_blockNumber")) {
+  // Fast Redis/memory cache for single hot read-only methods (eth_chainId: 300s, eth_blockNumber: 3s, eth_gasPrice: 5s)
+  if (
+    !isBatch &&
+    (items[0].method === "eth_chainId" || items[0].method === "eth_blockNumber" || items[0].method === "eth_gasPrice")
+  ) {
     const cacheKey = `offbook:rpc:${items[0].method}`;
     const cachedResult = await cacheGet<string>(cacheKey);
     if (cachedResult) {
       return NextResponse.json(
         { jsonrpc: "2.0", id: items[0].id ?? null, result: cachedResult },
-        { headers: { ...rl.headers, "cache-control": "no-store", "x-offbook-cache": "HIT" } },
+        { headers: { ...CORS_HEADERS, ...rl.headers, "cache-control": "no-store", "x-offbook-cache": "HIT" } },
       );
     }
   }
@@ -85,7 +102,7 @@ export async function POST(req: Request) {
   const forwardIndex: number[] = [];
   items.forEach((item, i) => {
     if (!ALLOWED_METHODS.has(item.method)) {
-      rejected.set(i, reject(item.id, `Method ${item.method} is not allowed by this read-only proxy`));
+      rejected.set(i, reject(item.id, `Method ${item.method} is not allowed by this proxy`));
     } else {
       forward.push({ jsonrpc: "2.0", id: item.id ?? null, method: item.method, params: item.params ?? [] });
       forwardIndex.push(i);
@@ -109,11 +126,15 @@ export async function POST(req: Request) {
         out[originalIndex] = match;
       });
 
-      // Populate short cache for eth_chainId / eth_blockNumber
-      if (!isBatch && (forward[0].method === "eth_chainId" || forward[0].method === "eth_blockNumber")) {
+      // Populate short cache for eth_chainId / eth_blockNumber / eth_gasPrice
+      if (
+        !isBatch &&
+        (forward[0].method === "eth_chainId" || forward[0].method === "eth_blockNumber" || forward[0].method === "eth_gasPrice")
+      ) {
         const r = (out[0] as { result?: string })?.result;
         if (typeof r === "string") {
-          await cacheSet(`offbook:rpc:${forward[0].method}`, r, forward[0].method === "eth_chainId" ? 300 : 3);
+          const ttl = forward[0].method === "eth_chainId" ? 300 : forward[0].method === "eth_gasPrice" ? 5 : 3;
+          await cacheSet(`offbook:rpc:${forward[0].method}`, r, ttl);
         }
       }
     } catch (e) {
@@ -123,20 +144,23 @@ export async function POST(req: Request) {
       });
       return NextResponse.json(isBatch ? out : out[0], {
         status: 502,
-        headers: { ...rl.headers, "cache-control": "no-store" },
+        headers: { ...CORS_HEADERS, ...rl.headers, "cache-control": "no-store" },
       });
     }
   }
 
   return NextResponse.json(isBatch ? out : out[0], {
-    headers: { ...rl.headers, "cache-control": "no-store", "x-offbook-upstream": upstream },
+    headers: { ...CORS_HEADERS, ...rl.headers, "cache-control": "no-store", "x-offbook-upstream": upstream },
   });
 }
 
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    usage: "POST JSON-RPC (read-only methods) for BSC Testnet (97)",
-    rateLimit: "240 requests / 60s sliding window",
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      usage: "POST JSON-RPC (reads + eth_sendRawTransaction) for BSC Testnet (97)",
+      rateLimit: "600 requests / 60s sliding window",
+    },
+    { headers: CORS_HEADERS },
+  );
 }

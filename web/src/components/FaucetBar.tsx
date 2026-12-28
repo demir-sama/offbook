@@ -12,6 +12,7 @@ import { FAUCET_MINT_AMOUNT, OPERATOR_DURATION_SECONDS } from "@/lib/constants";
 import { describeError } from "@/lib/errors";
 import { playTxError } from "@/lib/sound";
 import { Badge, Button, Notice, Panel, TxLink } from "./ui";
+import { FastRpcAction } from "./FastRpcButton";
 
 type Busy = null | "mint" | "operator" | "shield";
 
@@ -129,7 +130,10 @@ export function FaucetBar() {
         {zeroGas && <Notice tone="crimson">Your wallet has 0 tBNB. You need testnet BNB for gas — use the BNB Chain faucet link above.</Notice>}
         {msg && (
           <Notice tone={msg.tone}>
-            {msg.text} {msg.hash && <TxLink hash={msg.hash} />}
+            <div>
+              {msg.text} {msg.hash && <TxLink hash={msg.hash} />}
+            </div>
+            {msg.tone === "crimson" && <FastRpcAction message={msg.text} />}
           </Notice>
         )}
         {data.error && contractsDeployed && <Notice tone="crimson">Could not read BSC Testnet: {describeError(data.error)}</Notice>}

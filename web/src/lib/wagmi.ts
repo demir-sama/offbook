@@ -4,13 +4,13 @@ import { coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 import { RPC_URL } from "./deployments";
 
 /**
- * Browser reads go through the same-origin /api/rpc failover proxy first (multi-RPC failover
- * across BSC testnet nodes), then fall back to the direct public RPC.
+ * Browser reads go through the same-origin /api/rpc failover proxy first (8-upstream BSC Testnet failover),
+ * then fall back to the direct public RPC.
  * During SSR/prerender there is no origin for a relative URL, so use the direct RPC there.
  */
 function readTransport() {
   if (typeof window === "undefined") return http(RPC_URL);
-  return fallback([http("/api/rpc", { retryCount: 1 }), http(RPC_URL)], { rank: false });
+  return fallback([http("/api/rpc", { retryCount: 2, retryDelay: 400 }), http(RPC_URL, { retryCount: 1 })], { rank: false });
 }
 
 /**
@@ -25,6 +25,7 @@ export const wagmiConfig = createConfig({
   chains: [bscTestnet],
   // EIP-6963 discovery surfaces every installed browser wallet (MetaMask, Rabby, OKX, Trust, Binance Web3...)
   multiInjectedProviderDiscovery: true,
+  pollingInterval: 30_000,
   connectors: [
     injected({ shimDisconnect: true }),
     coinbaseWallet({ appName: "OffBook", preference: { options: "all" } }),
@@ -53,11 +54,14 @@ declare module "wagmi" {
   }
 }
 
-/** Parameters for wallet_addEthereumChain when BSC Testnet (97) is not yet added to the wallet. */
+/**
+ * Parameters for wallet_addEthereumChain to add or switch BSC Testnet (97) to OffBook's
+ * multi-upstream failover RPC so MetaMask Mobile doesn't hit throttled default seed nodes.
+ */
 export const BSC_TESTNET_ADD_CHAIN_PARAMS = {
   chainId: "0x61",
   chainName: "BNB Smart Chain Testnet",
   nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
-  rpcUrls: ["https://bsc-testnet-rpc.publicnode.com"],
+  rpcUrls: ["https://offbook-eight.vercel.app/api/rpc", "https://bsc-testnet-rpc.publicnode.com"],
   blockExplorerUrls: ["https://testnet.bscscan.com"],
 } as const;

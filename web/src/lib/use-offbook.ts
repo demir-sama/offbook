@@ -9,7 +9,7 @@ import { cwbnbAbi } from "./abi/CWBNB";
 import { testnetDemoOracleAbi } from "./abi/TestnetDemoOracle";
 import { cUSDCMockAbi, usdcMockAbi } from "./abi/tokens";
 import { addresses, contractsDeployed, BSC_TESTNET_CHAIN_ID } from "./deployments";
-import { describeError } from "./errors";
+import { describeError, errorChainText, isRpcRateLimitError, isUserRejection } from "./errors";
 import { useTxLog } from "./tx-log";
 import { playTxError, playTxSuccess } from "./sound";
 
@@ -48,8 +48,8 @@ export function useProtocolData(target?: Address) {
   return useQuery({
     queryKey: ["offbook", "state", user ?? "none", address ?? "none"],
     enabled: enabled && !!client,
-    // One multicall (+ one getBalance when connected) every 30s instead of 12 parallel reads every 10s.
-    staleTime: 15_000,
+    // One multicall (+ one getBalance when connected) every 30s; never hammer RPC on focus.
+    staleTime: 20_000,
     refetchInterval: 30_000,
     refetchOnWindowFocus: false,
     retry: 1,
@@ -118,47 +118,34 @@ export function useRefreshProtocol() {
   return useCallback(() => qc.invalidateQueries({ queryKey: ["offbook"] }), [qc]);
 }
 
-
-/** Light (non-FHE) calls observed at ~30k-50k gas on BSC Testnet. */
-const LIGHT_GAS_FUNCTIONS = new Set(["setOperator", "mint", "approve"]);
-const LIGHT_FALLBACK_GAS = 350_000n;
+/** Light (non-FHE) calls observed at ~30k-60k gas on BSC Testnet. */
+const LIGHT_GAS_FUNCTIONS = new Set(["setOperator", "mint", "approve", "setPrice"]);
+const LIGHT_FALLBACK_GAS = 250_000n;
 /**
  * FHE calls (faucetMint/deposit/borrow/repay/withdraw/wrap/checkLiquidation/settleLiquidation).
- * Live smoke tests used up to ~923k gas (withdraw), so the fallback sits well above that;
+ * Live smoke tests used up to ~923k gas (withdraw), so the fallback sits comfortably above that;
  * unused gas is refunded.
  */
 const FHE_FALLBACK_GAS = 1_500_000n;
+const MIN_BSC_TESTNET_GAS_PRICE = 1_000_000_000n; // 1 gwei
+const FALLBACK_BSC_TESTNET_GAS_PRICE = 3_000_000_000n; // 3 gwei
 
 function fallbackGasLimit(functionName: string): bigint {
   return LIGHT_GAS_FUNCTIONS.has(functionName) ? LIGHT_FALLBACK_GAS : FHE_FALLBACK_GAS;
 }
 
-function errorChainText(err: unknown): string {
-  const parts: string[] = [];
-  let cur: unknown = err;
-  for (let depth = 0; cur && depth < 8; depth++) {
-    if (typeof cur === "string") {
-      parts.push(cur);
-      break;
-    }
-    if (typeof cur !== "object") break;
-    const o = cur as { message?: unknown; shortMessage?: unknown; details?: unknown; code?: unknown; cause?: unknown };
-    for (const v of [o.message, o.shortMessage, o.details, o.code]) if (v !== undefined && v !== null) parts.push(String(v));
-    cur = o.cause;
-  }
-  return parts.join(" | ");
-}
-
 /** True for RPC rate limits / transient transport failures (not contract reverts). */
 export function isTransientRpcError(err: unknown): boolean {
+  if (isRpcRateLimitError(err)) return true;
   if (isContractRevert(err)) return false;
   const text = errorChainText(err).toLowerCase();
-  return /-32005|\b429\b|exceeds defined limit|rate limit|too many requests|limit exceeded|timed? ?out|timeout|unavailable|http request failed|fetch failed|network error|socket hang up|econnreset|502|503|504/.test(
+  return /timed? ?out|timeout|unavailable|http request failed|fetch failed|network error|socket hang up|econnreset|502|503|504/.test(
     text,
   );
 }
 
 function isContractRevert(err: unknown): boolean {
+  if (isRpcRateLimitError(err)) return false;
   if (err instanceof BaseError) {
     return Boolean(
       err.walk(
@@ -168,9 +155,13 @@ function isContractRevert(err: unknown): boolean {
           (e as { name?: string }).name === "ExecutionRevertedError" ||
           (e as { name?: string }).name === "RawContractError",
       ),
-    ) && !/-32005|exceeds defined limit|rate limit|too many requests/i.test(errorChainText(err));
+    );
   }
   return /execution reverted/i.test(errorChainText(err));
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export type WriteRequest = {
@@ -181,7 +172,11 @@ export type WriteRequest = {
   label: string;
 };
 
-/** Sends a contract tx with simulation first, logs it, waits for the receipt. */
+/**
+ * Sends a contract tx with pre-fetched { gas, gasPrice, nonce } from our failover /api/rpc
+ * so MetaMask Mobile skips redundant pre-flight RPC bursts, retries once on wallet rate-limit
+ * errors, and waits for confirmation strictly on our failover publicClient.
+ */
 export function useContractWriter() {
   const client = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   const { data: walletClient } = useWalletClient();
@@ -201,45 +196,74 @@ export function useContractWriter() {
         account: address,
       };
 
-      // Simulate through our failover RPC to surface revert reasons before the wallet prompt.
-      // A transient RPC rate limit (-32005 / 429) must not block the user.
-      let simulationRateLimited = false;
-      try {
-        await client.simulateContract(call);
-      } catch (e) {
-        if (!isTransientRpcError(e)) throw e;
-        simulationRateLimited = true;
-        console.warn(`[offbook] simulateContract for ${req.functionName} hit a transient RPC limit; continuing`, e);
-      }
+      // Pre-fetch gas, gasPrice, and nonce in parallel through our failover /api/rpc.
+      // Passing all three explicitly prevents MetaMask Mobile from firing 3-4 pre-flight
+      // calls against its own throttled BSC Testnet seed RPC.
+      const [gasRes, gasPriceRes, nonceRes] = await Promise.allSettled([
+        client.estimateContractGas(call),
+        client.getGasPrice(),
+        client.getTransactionCount({ address, blockTag: "pending" }),
+      ]);
 
-      // Pre-estimate gas through our failover RPC and pass it explicitly, so the wallet
-      // (e.g. MetaMask Mobile on its own rate-limited BSC Testnet RPC) skips eth_estimateGas.
       let gas: bigint;
-      try {
-        const estimated = await client.estimateContractGas(call);
-        gas = (estimated * 125n) / 100n;
-      } catch (e) {
-        if (!isTransientRpcError(e)) {
-          // Simulation already passed (or was skipped only for a rate limit); a real revert here is surfaced.
-          if (!simulationRateLimited || isContractRevert(e)) throw e;
+      if (gasRes.status === "fulfilled") {
+        gas = (gasRes.value * 125n) / 100n;
+      } else {
+        if (!isTransientRpcError(gasRes.reason) && isContractRevert(gasRes.reason)) {
+          // Run simulateContract only to extract the clean custom error revert reason
+          try {
+            await client.simulateContract(call);
+          } catch (simErr) {
+            if (!isTransientRpcError(simErr)) throw simErr;
+          }
+          throw gasRes.reason;
         }
         gas = fallbackGasLimit(req.functionName);
-        console.warn(`[offbook] estimateContractGas for ${req.functionName} failed transiently; using fallback gas ${gas}`, e);
+        console.warn(`[offbook] estimateContractGas for ${req.functionName} fell back to ${gas}`, gasRes.reason);
       }
 
+      let gasPrice = FALLBACK_BSC_TESTNET_GAS_PRICE;
+      if (gasPriceRes.status === "fulfilled" && gasPriceRes.value > 0n) {
+        const bumped = (gasPriceRes.value * 110n) / 100n;
+        gasPrice = bumped > MIN_BSC_TESTNET_GAS_PRICE ? bumped : MIN_BSC_TESTNET_GAS_PRICE;
+      }
+
+      const nonce = nonceRes.status === "fulfilled" ? nonceRes.value : undefined;
+
       onStep?.("wallet");
-      const hash = await walletClient.writeContract({
-        address: req.address,
-        abi: req.abi as never,
-        functionName: req.functionName as never,
-        args: req.args as never,
-        chain: walletClient.chain,
-        account: address,
-        gas,
-      });
+      const sendTxWithRetry = async (): Promise<Hex> => {
+        const txParams = {
+          address: req.address,
+          abi: req.abi as never,
+          functionName: req.functionName as never,
+          args: req.args as never,
+          chain: walletClient.chain,
+          account: address,
+          gas,
+          gasPrice,
+          ...(nonce !== undefined ? { nonce } : {}),
+        };
+        try {
+          return await walletClient.writeContract(txParams);
+        } catch (err) {
+          // Auto-retry once after 1.5s if the wallet RPC threw a transient rate-limit error (never retry user rejection).
+          if (!isUserRejection(err) && isRpcRateLimitError(err)) {
+            console.warn(`[offbook] wallet RPC rate-limited on ${req.functionName}; retrying once after 1.5s`, err);
+            await sleep(1_500);
+            return await walletClient.writeContract(txParams);
+          }
+          throw err;
+        }
+      };
+
+      const hash = await sendTxWithRetry();
       log.add({ hash, label: req.label, from: address });
       onStep?.("confirm");
-      const receipt = await client.waitForTransactionReceipt({ hash });
+      const receipt = await client.waitForTransactionReceipt({
+        hash,
+        pollingInterval: 3_000,
+        retryCount: 6,
+      });
       log.update(hash, receipt.status === "success" ? "confirmed" : "reverted");
       await refresh();
       if (receipt.status !== "success") throw new Error(`${req.label} reverted onchain (${hash})`);
@@ -267,8 +291,6 @@ export function useContractWriter() {
 }
 
 export type VaultActivity = { hash: Hex; label: string; block: bigint; borrower?: string };
-
-
 
 type StreamEventPayload = { event: string; label: string; txHash: Hex; blockNumber: string; borrower: string | null };
 
@@ -347,7 +369,8 @@ export function useVaultActivity() {
     queryKey: ["offbook", "activity"],
     enabled: contractsDeployed,
     // Poll only as a fallback while the live stream is not connected.
-    refetchInterval: streamStatus === "live" ? false : 15_000,
+    refetchInterval: streamStatus === "live" ? false : 20_000,
+    refetchOnWindowFocus: false,
     queryFn: async (): Promise<VaultActivity[]> => {
       const res = await fetch("/api/activity", { cache: "no-store" });
       if (!res.ok) throw new Error("Activity feed unavailable (HTTP " + res.status + ")");

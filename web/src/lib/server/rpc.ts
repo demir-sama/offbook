@@ -31,14 +31,19 @@ function isRetryableRpcError(body: unknown): boolean {
   if (!err) return false;
   const msg = (err.message ?? "").toLowerCase();
   const code = Number(err.code);
-  // Rate limits / upstream outages: try the next RPC. Execution reverts are real answers.
-  // BSC nodes answer HTTP 200 with { error: { code: -32005, message: "Request exceeds defined limit." } }.
-  return (
-    code === 429 ||
-    code === -32005 ||
-    code === -32097 ||
-    /rate limit|too many requests|limit exceeded|exceeds defined limit|exceeded.*limit|request limit|timeout|unavailable|capacity/.test(msg)
-  );
+
+  // Real onchain execution reverts are authoritative answers — do not fail over.
+  if (msg.includes("execution reverted") && !/rate limit|being rate limited|exceeds defined limit|too many requests/.test(msg)) {
+    return false;
+  }
+
+  // Rate limits / upstream throttling / transient node outages: immediately try next RPC.
+  // BSC nodes frequently answer HTTP 200 with { error: { code: -32005 | -32000, message: "Request is being rate limited." | "Request exceeds defined limit." } }.
+  if (code === 429 || code === -32005 || code === -32097) return true;
+  if (/rate limit|being rate limited|rate limited|too many requests|limit exceeded|exceeds defined limit|exceeded.*limit|request limit|timeout|timed out|unavailable|capacity|busy|overloaded|try again|header not found|missing trie node/.test(msg)) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -52,7 +57,8 @@ export async function rpcWithFailover(payload: unknown): Promise<{ body: unknown
       const body = await postUpstream(url, payload);
       const items = Array.isArray(body) ? body : [body];
       if (items.length === 0 || items.some((i) => isRetryableRpcError(i))) {
-        errors.push(`${new URL(url).host}: retryable error`);
+        const firstErr = items.find((i) => (i as { error?: { message?: string } })?.error)?.error?.message ?? "retryable error";
+        errors.push(`${new URL(url).host}: ${firstErr}`);
         continue;
       }
       return { body, upstream: new URL(url).host };

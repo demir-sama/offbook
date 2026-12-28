@@ -13,6 +13,7 @@ import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, maxWi
 import { describeError } from "@/lib/errors";
 import { playTxError } from "@/lib/sound";
 import { Button, Field, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
+import { FastRpcAction } from "./FastRpcButton";
 
 export function RepayWithdraw() {
   const { address } = useConnection();
@@ -201,7 +202,12 @@ export function RepayWithdraw() {
       <Panel>
         <div className="space-y-3">
           <Stepper steps={stepList} />
-          {result && <Notice tone={result.tone}>{result.text}</Notice>}
+          {result && (
+            <Notice tone={result.tone}>
+              <div>{result.text}</div>
+              {result.tone === "crimson" && <FastRpcAction message={result.text} />}
+            </Notice>
+          )}
           {hash && <div className="text-xs text-muted">Transaction: <TxLink hash={hash} /></div>}
         </div>
       </Panel>

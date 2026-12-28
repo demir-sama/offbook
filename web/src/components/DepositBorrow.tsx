@@ -13,6 +13,7 @@ import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, maxBo
 import { describeError } from "@/lib/errors";
 import { playTxError } from "@/lib/sound";
 import { Button, Field, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
+import { FastRpcAction } from "./FastRpcButton";
 
 type Mode = "deposit" | "borrow" | "both";
 
@@ -166,7 +167,12 @@ export function DepositBorrow() {
             <Button disabled={!ready || busy || borrow === 0n || !!d?.pending} onClick={() => submit("borrow")}>Borrow only</Button>
           </div>
           <Stepper steps={stepList} />
-          {result && <Notice tone={result.tone}>{result.text}</Notice>}
+          {result && (
+            <Notice tone={result.tone}>
+              <div>{result.text}</div>
+              {result.tone === "crimson" && <FastRpcAction message={result.text} />}
+            </Notice>
+          )}
           {hashes.length > 0 && (
             <div className="flex flex-wrap gap-3 text-xs">
               {hashes.map((h) => (

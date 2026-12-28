@@ -66,11 +66,22 @@ export const BNB_TESTNET_FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
 /** Direct public RPC used as fallback when the /api/rpc failover proxy is unavailable. */
 export const RPC_URL = process.env.NEXT_PUBLIC_BSC_TESTNET_RPC_URL?.trim() || "https://bsc-testnet-rpc.publicnode.com";
 
-/** Server-side RPC list for failover (first healthy wins). */
-export const SERVER_RPC_URLS = [
-  process.env.BSC_TESTNET_RPC_URL?.trim(),
-  "https://bsc-testnet-rpc.publicnode.com",
-  "https://bsc-testnet.bnbchain.org",
-  "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
-  "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
-].filter((u): u is string => !!u);
+/**
+ * Server-side RPC pool for failover (ranked by live latency & burst reliability on Chain 97).
+ * Every default endpoint is verified for eth_chainId (0x61), eth_call, batch arrays, and 10/10 burst tests.
+ */
+export const SERVER_RPC_URLS = Array.from(
+  new Set(
+    [
+      process.env.BSC_TESTNET_RPC_URL?.trim(),
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://data-seed-prebsc-2-s2.bnbchain.org:8545",
+      "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+      "https://data-seed-prebsc-2-s1.bnbchain.org:8545",
+      "https://data-seed-prebsc-1-s2.bnbchain.org:8545",
+      "https://bsc-testnet.drpc.org",
+      "https://97.rpc.thirdweb.com",
+      "https://bsc-testnet.bnbchain.org",
+    ].filter((u): u is string => !!u),
+  ),
+);

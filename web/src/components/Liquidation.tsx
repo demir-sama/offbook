@@ -12,6 +12,7 @@ import { formatUsdPrice, shortHex } from "@/lib/math";
 import { describeError } from "@/lib/errors";
 import { playTxError } from "@/lib/sound";
 import { Badge, Button, Field, Notice, Panel, Stepper, TxLink, type Step } from "./ui";
+import { FastRpcAction } from "./FastRpcButton";
 
 type Phase = "idle" | "compute" | "reveal" | "settle" | "done" | "error";
 
@@ -207,7 +208,12 @@ export function Liquidation() {
             </div>
           )}
           {outcome && <Notice tone={revealed?.value ? "crimson" : "emerald"}>{outcome}</Notice>}
-          {error && <Notice tone="crimson">{error}</Notice>}
+          {error && (
+            <Notice tone="crimson">
+              <div>{error}</div>
+              <FastRpcAction message={error} />
+            </Notice>
+          )}
           {hashes.length > 0 && (
             <ul className="space-y-1 text-xs">
               {hashes.map((h) => (

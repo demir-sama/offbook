@@ -46,7 +46,7 @@ export function useSwitchToBscTestnet() {
     }
     setAdding(true);
     try {
-      const eth = (typeof window !== "undefined" ? (window as unknown as { ethereum?: Eip1193 }).ethereum : undefined);
+      const eth = typeof window !== "undefined" ? (window as unknown as { ethereum?: Eip1193 }).ethereum : undefined;
       if (!eth) throw new Error("No wallet provider found");
       await eth.request({ method: "wallet_addEthereumChain", params: [BSC_TESTNET_ADD_CHAIN_PARAMS] });
       try {
@@ -64,4 +64,38 @@ export function useSwitchToBscTestnet() {
   }, [switchChainAsync]);
 
   return { switchToBscTestnet, isPending: isPending || adding, error };
+}
+
+/**
+ * Prompts the connected wallet (e.g. MetaMask Mobile) to update Chain 0x61 (BSC Testnet)
+ * to OffBook's multi-upstream failover RPC so it stops hitting throttled default seed nodes.
+ */
+export function useSwitchToFastBscRpc() {
+  const [pending, setPending] = useState(false);
+  const [status, setStatus] = useState<"idle" | "done" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const switchToFastRpc = useCallback(async () => {
+    setPending(true);
+    setError(null);
+    setStatus("idle");
+    try {
+      const eth = typeof window !== "undefined" ? (window as unknown as { ethereum?: Eip1193 }).ethereum : undefined;
+      if (!eth) throw new Error("No injected wallet provider detected");
+      await eth.request({
+        method: "wallet_addEthereumChain",
+        params: [BSC_TESTNET_ADD_CHAIN_PARAMS],
+      });
+      setStatus("done");
+      return true;
+    } catch (err) {
+      setStatus("error");
+      setError(err instanceof Error ? err.message.split("\n")[0] : "Could not update wallet RPC");
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }, []);
+
+  return { switchToFastRpc, pending, status, error };
 }
