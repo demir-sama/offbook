@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useSpring, useTransform } from "motion/react";
 import { APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { ScrollScaleVisual } from "./KineticText";
+import { useLanguage } from "./LanguageProvider";
 import { ArrowRight, Eye, EyeOff, TrendingDown } from "lucide-react";
 
 const COLLATERAL_BNB = 2;
@@ -12,13 +13,6 @@ const DEBT_USD = 800;
 const START_PRICE = 600;
 const MIN_PRICE = 360;
 const LIQ_PRICE = DEBT_USD / (COLLATERAL_BNB * 0.8); // $500
-
-const PRESETS = [
-  { price: 600, label: "$600 Healthy" },
-  { price: 540, label: "$540 (-10%)" },
-  { price: 450, label: "$450 (-25%)" },
-  { price: 390, label: "$390 (-35%)" },
-] as const;
 
 function AnimatedNumber({ value, digits = 1, prefix = "", suffix = "" }: { value: number; digits?: number; prefix?: string; suffix?: string }) {
   const reduce = usePrefersReducedMotion();
@@ -28,7 +22,7 @@ function AnimatedNumber({ value, digits = 1, prefix = "", suffix = "" }: { value
   return <motion.span>{reduce ? prefix + value.toFixed(digits) + suffix : text}</motion.span>;
 }
 
-function SimGauge({ ltv }: { ltv: number }) {
+function SimGauge({ ltv, label }: { ltv: number; label: string }) {
   const pct = Math.max(0, Math.min(100, ltv));
   const color = ltv > 80 ? "var(--crimson)" : ltv > 75 ? "var(--amber)" : "var(--emerald)";
   const R = 78;
@@ -66,7 +60,7 @@ function SimGauge({ ltv }: { ltv: number }) {
         <text x="178" y="110" fill="var(--faint)" fontSize="9" textAnchor="end" fontFamily="var(--font-jetbrains-mono)">100%</text>
       </svg>
       <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center">
-        <div className="text-xs uppercase tracking-[0.16em] text-faint">Your LTV</div>
+        <div className="text-xs uppercase tracking-[0.16em] text-faint">{label}</div>
         <div className="num text-3xl font-semibold" style={{ color }}>
           <AnimatedNumber value={ltv} suffix="%" />
         </div>
@@ -90,191 +84,210 @@ function RedactedRow({ label, value }: { label: string; value: string }) {
 export function CrashSimulator() {
   const [price, setPrice] = useState(START_PRICE);
   const reduce = usePrefersReducedMotion();
+  const { lang, t } = useLanguage();
+  const s = t.simulator;
 
   const collateralUsd = COLLATERAL_BNB * price;
   const ltv = (DEBT_USD / collateralUsd) * 100;
   const dropPct = ((START_PRICE - price) / START_PRICE) * 100;
   const liquidatable = price < LIQ_PRICE;
   const status = liquidatable
-    ? { label: "Liquidatable · over 80%", tone: "text-crimson", note: "A blind check would now answer YES. Only that yes/no leaves the vault." }
+    ? {
+        label: s.liquidatable,
+        tone: "text-crimson",
+        note: lang === "zh"
+          ? "盲化检查此时仅返回 YES。除这个布尔结果外，金库其余数据继续保持加密。"
+          : "A blind check would now answer YES. Only that yes/no leaves the vault.",
+      }
     : ltv > 75
-      ? { label: "Caution · above 75% borrow limit", tone: "text-amber", note: "New borrows are blocked, but the vault is still safe from liquidation." }
-      : { label: "Healthy · comfortably safe", tone: "text-emerald", note: "Well below the 75% borrow limit and the 80% liquidation line." };
+      ? {
+          label: s.warning,
+          tone: "text-amber",
+          note: lang === "zh"
+            ? "新增借款会被静默拦截，但你的金库仍安全未触及清算线。"
+            : "New borrows are blocked, but the vault is still safe from liquidation.",
+        }
+      : {
+          label: s.healthy,
+          tone: "text-emerald",
+          note: lang === "zh"
+            ? "远低于 75% 借款上限与 80% 盲化清算阈值。"
+            : "Well below the 75% borrow limit and the 80% liquidation line.",
+        };
 
   const sliderPct = ((START_PRICE - price) / (START_PRICE - MIN_PRICE)) * 100;
 
   return (
-    <ScrollScaleVisual className="mt-7"><div id="crash-simulator" className="crash-sim glass-lift rounded-[24px] border border-gold/30 bg-gold/[0.05] p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/35 bg-gold/15 text-gold">
-            <TrendingDown className="h-5 w-5" />
+    <ScrollScaleVisual className="mt-7">
+      <div id="crash-simulator" className="crash-sim glass-lift rounded-[24px] border border-gold/30 bg-gold/[0.05] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/35 bg-gold/15 text-gold">
+              <TrendingDown className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-gold">{s.eyebrow}</div>
+              <h3 className="display text-xl font-semibold text-fg sm:text-2xl">{s.title}</h3>
+            </div>
           </div>
-          <div>
-            <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-gold">Interactive Simulator · No wallet needed</div>
-            <h3 className="display text-xl font-semibold text-fg sm:text-2xl">What happens if BNB crashes?</h3>
-          </div>
+          <Link
+            href="/app?tab=liquidation"
+            className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium text-fg transition-colors hover:border-linestrong"
+          >
+            {s.tryLive} <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-        <Link
-          href="/app?tab=liquidation"
-          className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium text-fg transition-colors hover:border-linestrong"
-        >
-          Test this live in the app <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
 
-      <p className="mt-4 max-w-3xl text-[15px] leading-[1.7] text-muted sm:text-[16px]">
-        Imagine you deposited <strong className="text-fg">2 BNB</strong> and borrowed <strong className="text-fg">$800</strong>.
-        Drag the BNB price down and watch your own view update in real time, while the bot scanner on the right stays blind.
-      </p>
+        <p className="mt-4 max-w-3xl text-[15px] leading-[1.7] text-muted sm:text-[16px]">
+          {s.subtitle}
+        </p>
 
-      {/* Slider + presets */}
-      <div className="glass-inset mt-5 rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <label htmlFor="crash-price" className="text-sm font-medium text-fg sm:text-[15px]">BNB market price</label>
-          <div className="num text-3xl font-semibold text-fg sm:text-4xl">
-            ${price}
-            <span className="ml-2 text-sm font-medium text-muted">{dropPct > 0 ? "-" + dropPct.toFixed(0) + "%" : "start"}</span>
+        {/* Slider + presets */}
+        <div className="glass-inset mt-5 rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <label htmlFor="crash-price" className="text-sm font-medium text-fg sm:text-[15px]">{s.bnbPrice}</label>
+            <div className="num text-3xl font-semibold text-fg sm:text-4xl">
+              ${price}
+              <span className="ml-2 text-sm font-medium text-muted">
+                {dropPct > 0 ? "-" + dropPct.toFixed(0) + "%" : lang === "zh" ? "基准" : "start"}
+              </span>
+            </div>
+          </div>
+          <input
+            id="crash-price"
+            type="range"
+            min={MIN_PRICE}
+            max={START_PRICE}
+            step={1}
+            value={START_PRICE + MIN_PRICE - price}
+            onChange={(e) => setPrice(START_PRICE + MIN_PRICE - Number(e.target.value))}
+            aria-valuetext={"$" + price + " per BNB"}
+            className="crash-slider mt-4 w-full"
+            style={{ ["--fill" as string]: sliderPct + "%" }}
+          />
+          <div className="num mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[11px] text-faint sm:text-xs">
+            <span>$600</span>
+            <span className="text-crimson">{lang === "zh" ? "清算线 $500" : "Liq. line $500"}</span>
+            <span>$360</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {s.presets.map((p) => {
+              const active = price === p.price;
+              return (
+                <motion.button
+                  key={p.price}
+                  type="button"
+                  onClick={() => setPrice(p.price)}
+                  aria-pressed={active}
+                  whileTap={{ scale: 0.97 }}
+                  transition={APPLE_TAP_SPRING}
+                  className={
+                    "num relative min-h-[40px] cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors " +
+                    (active ? "border-gold/60 text-fg" : "border-line text-muted hover:border-linestrong hover:text-fg")
+                  }
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="crash-preset-pill"
+                      transition={reduce ? { duration: 0 } : APPLE_SPRING}
+                      className="glass-pill-active absolute inset-0 rounded-full"
+                    />
+                  )}
+                  <span className="relative z-10">{p.label}</span>
+                </motion.button>
+              );
+            })}
           </div>
         </div>
-        <input
-          id="crash-price"
-          type="range"
-          min={MIN_PRICE}
-          max={START_PRICE}
-          step={1}
-          value={START_PRICE + MIN_PRICE - price}
-          onChange={(e) => setPrice(START_PRICE + MIN_PRICE - Number(e.target.value))}
-          aria-valuetext={"$" + price + " per BNB"}
-          className="crash-slider mt-4 w-full"
-          style={{ ["--fill" as string]: sliderPct + "%" }}
-        />
-        <div className="num mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[11px] text-faint sm:text-xs">
-          <span>$600</span>
-          <span className="text-crimson">Liq. line $500</span>
-          <span>$360</span>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {PRESETS.map((p) => {
-            const active = price === p.price;
-            return (
-              <motion.button
-                key={p.price}
-                type="button"
-                onClick={() => setPrice(p.price)}
-                aria-pressed={active}
-                whileTap={{ scale: 0.97 }}
-                transition={APPLE_TAP_SPRING}
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          {/* What you see */}
+          <div className="glass-warm glass-lift rounded-[22px] border border-line p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-fg">
+                <Eye className="h-5 w-5 text-gold" />
+                <span className="display text-lg font-semibold">{s.borrowerTitle}</span>
+              </div>
+              <span className="num rounded-full border border-gold/35 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold">
+                {lang === "zh" ? "私密" : "Private"}
+              </span>
+            </div>
+            <div className="mt-4">
+              <SimGauge ltv={ltv} label={s.ltv} />
+            </div>
+            <div className="mt-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
+                <span className="text-muted">{s.collateral}</span>
+                <span className="num font-medium text-fg">
+                  2.00 BNB · <AnimatedNumber value={collateralUsd} digits={0} prefix="$" />
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
+                <span className="text-muted">{s.debt}</span>
+                <span className="num font-medium text-fg">$800.00</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
+                <span className="text-muted">{s.liqPrice}</span>
+                <span className="num font-medium text-fg">$500.00</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
+                <span className="text-muted">{lang === "zh" ? "状态" : "Status"}</span>
+                <motion.span
+                  key={status.label}
+                  initial={reduce ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={"text-right font-semibold " + status.tone}
+                >
+                  {status.label}
+                </motion.span>
+              </div>
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-muted">{status.note}</p>
+          </div>
+
+          {/* What bots see */}
+          <div className="glass-smoked glass-lift relative overflow-hidden rounded-[22px] border border-line p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-fg">
+                <EyeOff className="h-5 w-5 text-sky" />
+                <span className="display text-lg font-semibold">{s.botTitle}</span>
+              </div>
+              <span className="num inline-flex items-center gap-1.5 rounded-full border border-sky/30 bg-sky/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-sky">
+                {lang === "zh" ? "监听中" : "Watching"}
+              </span>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <RedactedRow label={s.collateral} value={s.hidden} />
+              <RedactedRow label={s.debt} value={s.hidden} />
+              <RedactedRow label={s.ltv} value={s.hidden} />
+              <RedactedRow label={s.liqPrice} value={s.unknown} />
+              <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
+                <span className="text-muted">{lang === "zh" ? "公开 BNB 价格" : "Public BNB price"}</span>
+                <span className="num font-medium text-fg">${price}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-line p-4">
+              <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-faint">{s.blindCheck}</div>
+              <motion.div
+                key={liquidatable ? "true" : "none"}
+                initial={reduce ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: "spring", stiffness: 320, damping: 24 }}
                 className={
-                  "num relative min-h-[40px] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors " +
-                  (active ? "border-gold/60 text-fg" : "border-line text-muted hover:border-linestrong hover:text-fg")
+                  "num mt-2.5 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold tracking-[0.04em] sm:text-sm " +
+                  (liquidatable
+                    ? "border-crimson/60 bg-crimson/15 text-crimson shadow-[0_0_24px_rgba(255,107,118,0.35)]"
+                    : "border-line bg-panel text-muted")
                 }
               >
-                {active && (
-                  <motion.span
-                    layoutId="crash-preset-pill"
-                    transition={reduce ? { duration: 0 } : APPLE_SPRING}
-                    className="glass-pill-active absolute inset-0 rounded-full"
-                  />
-                )}
-                <span className="relative z-10">{p.label}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        {/* What you see */}
-        <div className="glass-warm glass-lift rounded-[22px] border border-line p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-fg">
-              <Eye className="h-5 w-5 text-gold" />
-              <span className="display text-lg font-semibold">What You See</span>
+                {liquidatable ? s.blindTrue : s.blindFalse}
+              </motion.div>
             </div>
-            <span className="num rounded-full border border-gold/35 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold">Private</span>
-          </div>
-          <div className="mt-4">
-            <SimGauge ltv={ltv} />
-          </div>
-          <div className="mt-3 space-y-2.5">
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
-              <span className="text-muted">Collateral</span>
-              <span className="num font-medium text-fg">2.00 BNB · <AnimatedNumber value={collateralUsd} digits={0} prefix="$" /></span>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
-              <span className="text-muted">Debt</span>
-              <span className="num font-medium text-fg">$800.00</span>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
-              <span className="text-muted">Liquidation price</span>
-              <span className="num font-medium text-fg">$500.00</span>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
-              <span className="text-muted">Status</span>
-              <motion.span key={status.label} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className={"text-right font-semibold " + status.tone}>
-                {status.label}
-              </motion.span>
-            </div>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-muted">{status.note}</p>
-        </div>
-
-        {/* What bots see */}
-        <div className="glass-smoked glass-lift relative overflow-hidden rounded-[22px] border border-line p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-fg">
-              <EyeOff className="h-5 w-5 text-sky" />
-              <span className="display text-lg font-semibold">What Bots See</span>
-            </div>
-            <span className="num inline-flex items-center gap-1.5 rounded-full border border-sky/30 bg-sky/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-sky">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky" /> Watching
-            </span>
-          </div>
-
-          <div className="mt-5 space-y-3">
-            <RedactedRow label="Collateral" value="ENCRYPTED" />
-            <RedactedRow label="Debt" value="ENCRYPTED" />
-            <RedactedRow label="Current LTV" value="HIDDEN" />
-            <RedactedRow label="Distance to Liq" value="UNKNOWN" />
-            <div className="flex items-center justify-between gap-3 text-sm sm:text-[15px]">
-              <span className="text-muted">Public BNB price</span>
-              <span className="num font-medium text-fg">${price}</span>
-            </div>
-          </div>
-
-          <div className="mt-5 rounded-2xl border border-line p-4">
-            <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-faint">Blind liquidation check</div>
-            <motion.div
-              key={liquidatable ? "true" : "none"}
-              initial={reduce ? false : { opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: "spring", stiffness: 320, damping: 24 }}
-              className={
-                "num mt-2.5 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold tracking-[0.06em] " +
-                (liquidatable
-                  ? "border-crimson/60 bg-crimson/15 text-crimson shadow-[0_0_24px_rgba(255,107,118,0.35)]"
-                  : "border-line bg-panel text-muted")
-              }
-            >
-              {liquidatable ? (
-                <>
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-crimson" />
-                  BLIND CHECK: TRUE (LIQUIDATABLE)
-                </>
-              ) : (
-                <>NOT REQUESTED · NOTHING REVEALED</>
-              )}
-            </motion.div>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
-              {liquidatable
-                ? "Below $500 the check reveals one bit: TRUE. Collateral, debt and LTV stay redacted."
-                : "At $600, $540 or $510 bots still cannot tell how close this vault is to danger."}
-            </p>
           </div>
         </div>
       </div>
-    </div>
     </ScrollScaleVisual>
   );
 }

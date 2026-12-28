@@ -2,9 +2,16 @@
 
 import { Header } from "./Header";
 import { Footer } from "./Footer";
-import { HeroBoard, HowItWorksBoard, ProblemBoard, TrustExploreBoard, useLiveProtocolStats } from "./StoryBoards";
+import {
+  HeroBoard,
+  HowItWorksBoard,
+  ProblemBoard,
+  TrustExploreBoard,
+  UseCasesBoard,
+  useLiveProtocolStats,
+} from "./StoryBoards";
 
-/** Pure editorial landing homepage (/). The live vault workspace lives at /app. */
+/** Editorial landing homepage (/). The live vault workspace lives at /app. */
 export function Landing() {
   const stats = useLiveProtocolStats();
 
@@ -19,6 +26,7 @@ export function Landing() {
         <HeroBoard onScrollHowItWorks={() => scrollToId("how-it-works")} stats={stats} />
         <ProblemBoard />
         <HowItWorksBoard />
+        <UseCasesBoard />
         <TrustExploreBoard stats={stats} />
       </main>
       <Footer />

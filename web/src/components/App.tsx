@@ -13,19 +13,14 @@ import { SplitDashboard } from "./Dashboard";
 import { DepositBorrow } from "./DepositBorrow";
 import { Liquidation } from "./Liquidation";
 import { RepayWithdraw } from "./RepayWithdraw";
+import { useLanguage } from "./LanguageProvider";
 import { cx } from "./ui";
 
-const tabs = [
-  { id: "dashboard", label: "Split Dashboard" },
-  { id: "borrow", label: "Deposit & Borrow" },
-  { id: "liquidation", label: "Blind Liquidation" },
-  { id: "repay", label: "Repay & Withdraw" },
-] as const;
-
-type TabId = (typeof tabs)[number]["id"];
+const TAB_IDS = ["dashboard", "borrow", "liquidation", "repay"] as const;
+type TabId = (typeof TAB_IDS)[number];
 
 function isTab(v: string | null): v is TabId {
-  return tabs.some((t) => t.id === v);
+  return TAB_IDS.some((id) => id === v);
 }
 
 /** Dedicated live vault workspace (/app). */
@@ -34,6 +29,14 @@ export function App() {
   const initialTab = searchParams.get("tab");
   const [tab, setTab] = useState<TabId>(isTab(initialTab) ? initialTab : "dashboard");
   const reduce = usePrefersReducedMotion();
+  const { t } = useLanguage();
+
+  const tabs = [
+    { id: "dashboard" as const, label: t.app.tabs.dashboard },
+    { id: "borrow" as const, label: t.app.tabs.borrow },
+    { id: "liquidation" as const, label: t.app.tabs.liquidation },
+    { id: "repay" as const, label: t.app.tabs.repay },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -43,56 +46,53 @@ export function App() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
               <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-fg">
-                <ArrowLeft className="h-4 w-4" /> Back to homepage
+                <ArrowLeft className="h-4 w-4" /> {t.app.backHome}
               </Link>
-              <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">Live Vault · BNB Smart Chain Testnet</div>
-              <h1 className="display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Your private OffBook vault</h1>
-              <p className="text-base leading-relaxed text-muted sm:text-[17px]">
-                Mint free test tokens, deposit and borrow privately, then compare what you can see with what
-                public bots see. Everything below runs live onchain with encrypted amounts.
-              </p>
+              <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">{t.app.eyebrow}</div>
+              <h1 className="display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{t.app.title}</h1>
+              <p className="text-sm leading-relaxed text-muted sm:text-[15px]">{t.app.subtitle}</p>
             </div>
           </div>
 
-          <div className="mt-6 space-y-6">
+          <div className="mt-6">
             <FaucetBar />
+          </div>
 
-            <nav
-              aria-label="Vault sections"
-              className="glass grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 sm:inline-flex sm:w-auto sm:rounded-full"
-            >
-              {tabs.map((t) => {
-                const active = tab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTab(t.id)}
-                    className={cx(
-                      "relative flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:rounded-full sm:px-5 sm:text-[15px]",
-                      active ? "text-fg" : "text-muted hover:text-fg",
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="vault-tab-pill"
-                        transition={reduce ? { duration: 0 } : APPLE_SPRING}
-                        className="glass-pill-active absolute inset-0 rounded-xl sm:rounded-full"
-                      />
-                    )}
-                    <span className="relative z-10">{t.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+          {/* 4-Tab Apple Spring Switcher */}
+          <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-panel/70 p-1.5 sm:inline-flex sm:flex-wrap sm:rounded-full">
+            {tabs.map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={cx(
+                    "relative min-h-[42px] cursor-pointer rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:rounded-full",
+                    active ? "text-fg" : "text-muted hover:text-fg",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="vault-tab-pill"
+                      transition={reduce ? { duration: 0 } : APPLE_SPRING}
+                      className="glass-pill-active absolute inset-0 rounded-xl sm:rounded-full"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-            <AnimatePresence mode="wait" initial={false}>
+          <div className="mt-6">
+            <AnimatePresence mode="wait">
               <motion.div
                 key={tab}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, filter: "blur(8px)" }}
-                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, filter: "blur(4px)" }}
-                transition={reduce ? { duration: 0.16, ease: APPLE_EASE } : APPLE_SPRING}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: APPLE_EASE }}
               >
                 {tab === "dashboard" && <SplitDashboard />}
                 {tab === "borrow" && <DepositBorrow />}

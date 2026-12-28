@@ -107,13 +107,14 @@ export function Badge({
   className,
 }: {
   children: ReactNode;
-  tone?: "neutral" | "emerald" | "amber" | "crimson" | "sky";
+  tone?: "neutral" | "emerald" | "amber" | "gold" | "crimson" | "sky";
   className?: string;
 }) {
   const tones = {
     neutral: "border-line text-muted bg-panel",
     emerald: "border-emerald/35 text-emerald bg-emerald/10",
     amber: "border-amber/35 text-amber bg-amber/10",
+    gold: "border-gold/40 text-gold bg-gold/12",
     crimson: "border-crimson/35 text-crimson bg-crimson/10",
     sky: "border-sky/35 text-sky bg-sky/10",
   };
@@ -214,6 +215,7 @@ export function Notice({
     neutral: "border-line text-muted bg-panel",
     emerald: "border-emerald/35 bg-emerald/10 text-emerald",
     amber: "border-amber/35 bg-amber/10 text-amber",
+    gold: "border-gold/40 bg-gold/12 text-gold",
     crimson: "border-crimson/35 bg-crimson/10 text-crimson",
     sky: "border-sky/35 bg-sky/10 text-sky",
   };
