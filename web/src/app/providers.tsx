@@ -7,6 +7,7 @@ import { wagmiConfig } from "@/lib/wagmi";
 import { TxLogProvider } from "@/lib/tx-log";
 import { SessionProvider } from "@/lib/session";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { WalletModalProvider } from "@/components/WalletModal";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -27,7 +28,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <WagmiProvider config={wagmiConfig}>
         <QueryClientProvider client={queryClient}>
           <TxLogProvider>
-            <SessionProvider>{children}</SessionProvider>
+            <SessionProvider>
+              <WalletModalProvider>{children}</WalletModalProvider>
+            </SessionProvider>
           </TxLogProvider>
         </QueryClientProvider>
       </WagmiProvider>

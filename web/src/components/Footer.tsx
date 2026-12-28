@@ -24,7 +24,8 @@ export function Footer() {
           <div>
             <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-faint">Explore</div>
             <ul className="mt-3 space-y-2.5 text-sm sm:text-[15px]">
-              <li><Link href="/" className="text-muted transition-colors hover:text-fg">Live Vault App</Link></li>
+              <li><Link href="/" className="text-muted transition-colors hover:text-fg">Home</Link></li>
+              <li><Link href="/app" className="text-muted transition-colors hover:text-fg">Live Vault App</Link></li>
               <li><Link href="/about" className="text-muted transition-colors hover:text-fg">About OffBook</Link></li>
               <li><Link href="/docs" className="text-muted transition-colors hover:text-fg">Documentation</Link></li>
               <li><Link href="/security" className="text-muted transition-colors hover:text-fg">Contracts &amp; Security</Link></li>

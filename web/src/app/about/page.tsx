@@ -52,7 +52,7 @@ export default function AboutPage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href="/"
+              href="/app"
               className="inline-flex items-center gap-2 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-5 py-2.5 text-xs font-medium text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] hover:brightness-105"
             >
               Launch Vault App <ArrowRight className="h-3.5 w-3.5" />
@@ -198,7 +198,7 @@ export default function AboutPage() {
                 GitHub Repo <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <Link
-                href="/"
+                href="/app"
                 className="inline-flex items-center gap-2 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-4 py-2 text-xs font-medium text-[#03140c]"
               >
                 Open Live App <ArrowRight className="h-3.5 w-3.5" />

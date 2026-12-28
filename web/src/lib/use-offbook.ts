@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import type { Address, Hex, TransactionReceipt } from "viem";
@@ -165,24 +165,91 @@ export type VaultActivity = { hash: Hex; label: string; block: bigint; borrower?
 
 
 
-/** Recent OffBookVault public events, served by /api/activity (cached, multi-RPC failover). Newest first. */
+type StreamEventPayload = { event: string; label: string; txHash: Hex; blockNumber: string; borrower: string | null };
+
+function mapActivity(events: StreamEventPayload[]): VaultActivity[] {
+  return events.map((e) => ({
+    hash: e.txHash,
+    label: e.label,
+    block: BigInt(e.blockNumber),
+    borrower: e.borrower ?? undefined,
+  }));
+}
+
+export type StreamStatus = "connecting" | "live" | "polling";
+
+/**
+ * Recent OffBookVault public events. Subscribes to the /api/stream Server-Sent Events feed
+ * and falls back to /api/activity polling whenever the stream is unavailable.
+ */
 export function useVaultActivity() {
-  return useQuery({
+  const qc = useQueryClient();
+  const [streamStatus, setStreamStatus] = useState<StreamStatus>("connecting");
+
+  useEffect(() => {
+    if (!contractsDeployed || typeof window === "undefined" || typeof EventSource === "undefined") {
+      return;
+    }
+    let es: EventSource | null = null;
+    let closed = false;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+
+    const apply = (events: StreamEventPayload[] | undefined) => {
+      if (Array.isArray(events)) qc.setQueryData(["offbook", "activity"], mapActivity(events));
+    };
+
+    const open = () => {
+      if (closed) return;
+      es = new EventSource("/api/stream");
+      es.addEventListener("snapshot", (ev) => {
+        try {
+          apply((JSON.parse((ev as MessageEvent).data) as { events?: StreamEventPayload[] }).events);
+          setStreamStatus("live");
+        } catch {
+          // ignore malformed frame
+        }
+      });
+      es.addEventListener("activity", (ev) => {
+        try {
+          apply((JSON.parse((ev as MessageEvent).data) as { events?: StreamEventPayload[] }).events);
+          setStreamStatus("live");
+        } catch {
+          // ignore
+        }
+      });
+      es.addEventListener("oracle", () => {
+        void qc.invalidateQueries({ queryKey: ["offbook", "state"] });
+      });
+      es.onerror = () => {
+        // EventSource auto-reconnects; meanwhile polling keeps the feed fresh.
+        setStreamStatus("polling");
+        if (es && es.readyState === EventSource.CLOSED) {
+          es.close();
+          retry = setTimeout(open, 5000);
+        }
+      };
+    };
+    open();
+
+    return () => {
+      closed = true;
+      if (retry) clearTimeout(retry);
+      es?.close();
+    };
+  }, [qc]);
+
+  const query = useQuery({
     queryKey: ["offbook", "activity"],
     enabled: contractsDeployed,
-    refetchInterval: 15_000,
+    // Poll only as a fallback while the live stream is not connected.
+    refetchInterval: streamStatus === "live" ? false : 15_000,
     queryFn: async (): Promise<VaultActivity[]> => {
       const res = await fetch("/api/activity", { cache: "no-store" });
       if (!res.ok) throw new Error("Activity feed unavailable (HTTP " + res.status + ")");
-      const body = (await res.json()) as {
-        events: { event: string; label: string; txHash: Hex; blockNumber: string; borrower: string | null }[];
-      };
-      return body.events.map((e) => ({
-        hash: e.txHash,
-        label: e.label,
-        block: BigInt(e.blockNumber),
-        borrower: e.borrower ?? undefined,
-      }));
+      const body = (await res.json()) as { events: StreamEventPayload[] };
+      return mapActivity(body.events);
     },
   });
+
+  return { ...query, streamStatus, isLive: streamStatus === "live" };
 }

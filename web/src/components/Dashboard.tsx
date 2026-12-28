@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Lock, RefreshCw, ShieldAlert, Sparkles, Wallet } from "lucide-react";
-import { useConnect, useConnection, useConnectors } from "wagmi";
+import { useConnection } from "wagmi";
+import { useWalletModal } from "./WalletModal";
 import { useProtocolData, useWalletState, useVaultActivity } from "@/lib/use-offbook";
 import { useSession } from "@/lib/session";
 import { useTxLog } from "@/lib/tx-log";
@@ -26,9 +27,7 @@ function handlesOf(d: ReturnType<typeof useProtocolData>["data"]) {
 export function PrivateView() {
   const { address } = useConnection();
   const { ready, isConnected } = useWalletState();
-  const { connect, isPending: connecting } = useConnect();
-  const connectors = useConnectors();
-  const injectedConnector = connectors.find((c) => c.id === "injected") ?? connectors[0];
+  const walletModal = useWalletModal();
   const data = useProtocolData();
   const { session, phase, error, decrypt, clearSession } = useSession();
   const d = data.data;
@@ -81,9 +80,7 @@ export function PrivateView() {
             <span className="text-xs text-muted">Ready to open your own encrypted vault?</span>
             <Button
               variant="primary"
-              loading={connecting}
-              disabled={!injectedConnector}
-              onClick={() => injectedConnector && connect({ connector: injectedConnector })}
+              onClick={walletModal.open}
             >
               <Wallet className="h-3.5 w-3.5" /> Connect Wallet
             </Button>
@@ -268,7 +265,13 @@ export function PublicView() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-medium text-fg">Recent onchain transactions</span>
-            <span className="num text-[11px] text-faint">Indexed in Neon Postgres</span>
+            {activity.isLive ? (
+              <span className="num inline-flex items-center gap-1.5 rounded-full border border-emerald/35 bg-emerald/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald">
+                <span className="live-dot" aria-hidden="true" /> Live Stream
+              </span>
+            ) : (
+              <span className="num text-[11px] text-faint">Indexed in Neon Postgres</span>
+            )}
           </div>
           {activity.data && activity.data.length > 0 && (
             <ul className="scanner-box mb-2 divide-y divide-line rounded-xl">

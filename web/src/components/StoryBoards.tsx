@@ -14,11 +14,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  TrendingDown,
-  Wallet,
 } from "lucide-react";
 import { ContentBoard, RevealHeadline, RotatingAccentPhrase } from "./KineticText";
 import { Badge, Button } from "./ui";
+import { CrashSimulator } from "./CrashSimulator";
 
 interface LiveStats {
   totalEncryptedOps: number;
@@ -151,19 +150,9 @@ export function useLiveProtocolStats() {
 }
 
 export function HeroBoard({
-  isConnected,
-  isPending,
-  canConnect,
-  onConnect,
-  onLaunchVault,
   onScrollHowItWorks,
   stats,
 }: {
-  isConnected: boolean;
-  isPending: boolean;
-  canConnect: boolean;
-  onConnect: () => void;
-  onLaunchVault: () => void;
   onScrollHowItWorks: () => void;
   stats: LiveStats | null;
 }) {
@@ -184,23 +173,15 @@ export function HeroBoard({
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          {!isConnected ? (
-            <Button size="lg" variant="primary" loading={isPending} disabled={!canConnect} onClick={onConnect}>
-              <Wallet className="h-5 w-5" /> Connect Wallet
-            </Button>
-          ) : (
-            <Button size="lg" variant="primary" onClick={onLaunchVault}>
-              Launch Live Vault <ArrowRight className="h-5 w-5" />
-            </Button>
-          )}
+          <Link
+            href="/app"
+            className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition hover:brightness-105"
+          >
+            Open App <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+          </Link>
           <Button size="lg" variant="secondary" onClick={onScrollHowItWorks}>
             See How It Works <ArrowDownRight className="h-5 w-5" />
           </Button>
-          {!isConnected && (
-            <Button size="lg" variant="ghost" onClick={onLaunchVault}>
-              Explore Live Preview
-            </Button>
-          )}
         </div>
       </div>
 
@@ -292,7 +273,7 @@ export function ProblemBoard() {
   );
 }
 
-export function HowItWorksBoard({ onTryVault }: { onTryVault: () => void }) {
+export function HowItWorksBoard() {
   return (
     <ContentBoard id="how-it-works" chapter="[03]" label="How OffBook Works">
       <div className="max-w-3xl space-y-3">
@@ -344,65 +325,14 @@ export function HowItWorksBoard({ onTryVault }: { onTryVault: () => void }) {
         })}
       </div>
 
-      {/* Real-World Example Mini-Board */}
-      <div className="mt-7 rounded-[22px] border border-gold/30 bg-gold/[0.06] p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-gold/35 bg-gold/15 text-gold">
-              <TrendingDown className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-gold">
-                Real-World Example
-              </div>
-              <h3 className="display text-lg font-semibold text-fg sm:text-xl">
-                What happens if BNB drops 25%?
-              </h3>
-            </div>
-          </div>
-          <Button size="sm" variant="secondary" onClick={onTryVault}>
-            Test this live below <ArrowRight className="h-4 w-4" />
-          </Button>
-        </div>
-
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <div className="glass-inset rounded-2xl p-4 sm:p-5">
-            <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-emerald">
-              1. You Open a Vault
-            </div>
-            <p className="mt-2 text-sm leading-[1.68] text-muted sm:text-[15px]">
-              At <strong className="text-fg">$600/BNB</strong>, you deposit <strong className="text-fg">2 BNB ($1,200)</strong> and borrow{" "}
-              <strong className="text-fg">$800</strong>. Your loan ratio is <strong className="text-emerald">66.7%</strong> — comfortably below the 75% limit. Bots see only locked codes.
-            </p>
-          </div>
-          <div className="glass-inset rounded-2xl p-4 sm:p-5">
-            <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-amber">
-              2. Market Drops -25%
-            </div>
-            <p className="mt-2 text-sm leading-[1.68] text-muted sm:text-[15px]">
-              BNB falls to <strong className="text-fg">$450</strong>. Your 2 BNB is now worth <strong className="text-fg">$900</strong>, pushing your loan to{" "}
-              <strong className="text-crimson">88.9%</strong> (over the 80% line). Because bots never saw your liquidation price beforehand, they couldn&apos;t target you on the way down.
-            </p>
-          </div>
-          <div className="glass-inset rounded-2xl p-4 sm:p-5">
-            <div className="num text-xs font-semibold uppercase tracking-[0.14em] text-sky">
-              3. Blind Safety Check
-            </div>
-            <p className="mt-2 text-sm leading-[1.68] text-muted sm:text-[15px]">
-              A blind check asks one simple question: <em>&ldquo;Is this loan over 80%?&rdquo;</em> It unlocks only{" "}
-              <strong className="text-fg">YES</strong> so the pool settles fairly — while any healthy neighbor at 60% returns{" "}
-              <strong className="text-emerald">NO</strong> and stays completely private.
-            </p>
-          </div>
-        </div>
-      </div>
+      <CrashSimulator />
     </ContentBoard>
   );
 }
 
 export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
   return (
-    <ContentBoard chapter="[05]" label="Built for Trust & Ready to Explore">
+    <ContentBoard chapter="[04]" label="Built for Trust & Ready to Explore">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl space-y-2">
           <h2 className="display text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
@@ -467,6 +397,22 @@ export function TrustExploreBoard({ stats }: { stats: LiveStats | null }) {
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-fg group-hover:text-emerald">
             <ShieldCheck className="h-4 w-4" /> Inspect Security <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
+        </Link>
+      </div>
+
+      <div className="glass-warm mt-6 flex flex-col items-start justify-between gap-5 rounded-[24px] border border-emerald/25 p-6 sm:flex-row sm:items-center sm:p-8">
+        <div className="max-w-2xl space-y-2">
+          <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">Ready when you are</div>
+          <h3 className="display text-2xl font-semibold tracking-tight text-fg sm:text-3xl">Open your private vault in under a minute.</h3>
+          <p className="text-[15px] leading-relaxed text-muted sm:text-[16px]">
+            Grab free test tokens, deposit, borrow, and see for yourself that bots only ever see locked codes.
+          </p>
+        </div>
+        <Link
+          href="/app"
+          className="group inline-flex min-h-[52px] flex-none items-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition hover:brightness-105"
+        >
+          Open App <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
     </ContentBoard>
