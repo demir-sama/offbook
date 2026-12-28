@@ -107,14 +107,6 @@ export function Header() {
           )}
         </div>
       </div>
-
-      {!hasWallet && !isConnected && pathname === "/" && (
-        <div className="glass mx-auto mt-2.5 max-w-7xl rounded-2xl px-4 py-2.5 text-center text-sm text-amber">
-          No browser wallet detected. You can explore the live preview below, or install{" "}
-          <a className="font-medium underline" href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a>{" "}
-          to open your own private vault on BNB Testnet.
-        </div>
-      )}
     </header>
   );
 }
