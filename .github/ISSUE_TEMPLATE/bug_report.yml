@@ -1,0 +1,47 @@
+name: Bug report
+description: Report something that does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app (/app)
+        - Homepage or other pages
+        - Backend API
+        - Smart contracts
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /app
+        2. Connect wallet
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, wallet and device
+      placeholder: e.g. MetaMask Mobile on Android
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction hash (if any)
+      placeholder: https://testnet.bscscan.com/tx/...
+  - type: markdown
+    attributes:
+      value: "Please do not include private keys or seed phrases. For security issues, see SECURITY.md."

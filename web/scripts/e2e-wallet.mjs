@@ -8,27 +8,47 @@
  * Usage:
  *   BASE_URL=https://offbook-eight.vercel.app node web/scripts/e2e-wallet.mjs
  *
- * Requires DEPLOYER_PRIVATE_KEY env var or /home/box/.offbook-testnet-deployer.env.
+ * Requires a funded BSC Testnet key: set DEPLOYER_PRIVATE_KEY, or point DEPLOYER_ENV_FILE at a
+ * KEY=VALUE file that contains PRIVATE_KEY=0x... (or DEPLOYER_PRIVATE_KEY=0x...).
+ *
+ * Optional:
+ *   BASE_URL           app to test (default https://offbook-eight.vercel.app)
+ *   MOBILE_SCREENSHOT  where to save the connected mobile screenshot (default ./e2e-connected-mobile.png)
+ *   CHROME_PATH        Chrome/Chromium binary (default: Playwright's bundled Chromium)
+ *   FUND_TBNB          tBNB sent to the fresh test borrower (default 0.035)
+ *
+ * Needs Playwright: `npm i -D playwright` (or `npx playwright install chromium`) in web/.
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import {
   createPublicClient,
   createWalletClient,
   http,
   parseEther,
   formatEther,
-} from "/workspace/offbook/web/node_modules/viem/_esm/index.js";
-import { privateKeyToAccount, generatePrivateKey } from "/workspace/offbook/web/node_modules/viem/_esm/accounts/index.js";
-import { bscTestnet } from "/workspace/offbook/web/node_modules/viem/_esm/chains/index.js";
+} from "viem";
+import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
+import { bscTestnet } from "viem/chains";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("/tmp/offbook-pw/node_modules/playwright");
+async function loadChromium() {
+  try {
+    return (await import("playwright")).chromium;
+  } catch {
+    try {
+      return createRequire(import.meta.url)("playwright").chromium;
+    } catch {
+      throw new Error("Playwright is not installed. Run `npm i -D playwright && npx playwright install chromium` in web/.");
+    }
+  }
+}
+const chromium = await loadChromium();
 
 const BASE_URL = (process.env.BASE_URL || "https://offbook-eight.vercel.app").replace(/\/$/, "");
 const RPC_URL = BASE_URL + "/api/rpc";
 const ORACLE_ADDR = "0xc92bd02c2DB249B701ABB842f6E797263EDB587c";
-const SCREENSHOT_PATH = process.env.MOBILE_SCREENSHOT || "/workspace/offbook/e2e-connected-mobile.png";
+const SCREENSHOT_PATH = path.resolve(process.env.MOBILE_SCREENSHOT || "e2e-connected-mobile.png");
 const FUND_TBNB = process.env.FUND_TBNB || "0.035";
 
 function loadDeployerKey() {
@@ -36,7 +56,10 @@ function loadDeployerKey() {
     const k = process.env.DEPLOYER_PRIVATE_KEY.trim();
     return k.startsWith("0x") ? k : "0x" + k;
   }
-  const envFile = process.env.DEPLOYER_ENV_FILE || "/home/box/.offbook-testnet-deployer.env";
+  const envFile = process.env.DEPLOYER_ENV_FILE;
+  if (!envFile) {
+    throw new Error("Set DEPLOYER_PRIVATE_KEY or DEPLOYER_ENV_FILE to a funded BSC Testnet key.");
+  }
   const text = fs.readFileSync(envFile, "utf8");
   const m = text.match(/(?:PRIVATE_KEY|DEPLOYER_PRIVATE_KEY)\s*=\s*["']?(0x?[0-9a-fA-F]{64})["']?/);
   if (!m) throw new Error("Deployer key not found in " + envFile);
@@ -143,7 +166,7 @@ async function main() {
   const getActiveAcct = () => accounts[activeKey];
 
   const browser = await chromium.launch({
-    executablePath: "/usr/bin/google-chrome",
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
     headless: true,
     args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
   });
