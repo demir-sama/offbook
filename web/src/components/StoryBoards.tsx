@@ -18,6 +18,7 @@ import { ContentBoard, RevealHeadline, RotatingAccentPhrase, StaggerItem } from 
 import { useLanguage } from "./LanguageProvider";
 import { Badge, Button, cx } from "./ui";
 import { CrashSimulator } from "./CrashSimulator";
+import { HeroSplitLedger3D } from "./HeroSplitLedger3D";
 
 export interface LiveStats {
   totalEncryptedOps: number;
@@ -70,37 +71,43 @@ export function HeroBoard({
 
   return (
     <ContentBoard chapter={h.heroChapter} label={h.heroLabel} tone="warm">
-      <div className="max-w-4xl space-y-5 sm:space-y-6">
-        <h1 className="display text-[2rem] font-semibold leading-[1.12] tracking-tight text-fg sm:text-5xl sm:leading-[1.08] lg:text-[60px]">
-          <RevealHeadline key={lang} words={[...h.heroWords]} />{" "}
-          <span className="block sm:inline">
-            <RotatingAccentPhrase key={lang} phrases={[...h.heroRotating]} />
-          </span>
-        </h1>
+      <div className="grid grid-cols-1 items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.18fr)_minmax(360px,0.82fr)] lg:gap-8">
+        <div className="order-2 space-y-4 sm:space-y-6 lg:order-1">
+          <h1 className="display text-[1.75rem] font-semibold leading-[1.12] tracking-tight text-fg sm:text-5xl sm:leading-[1.06] lg:text-[54px] xl:text-[58px]">
+            <RevealHeadline key={lang} words={[...h.heroWords]} />{" "}
+            <span className="block sm:inline">
+              <RotatingAccentPhrase key={lang} phrases={[...h.heroRotating]} />
+            </span>
+          </h1>
 
-        <p className="max-w-3xl text-[15px] leading-[1.65] text-muted sm:text-[18px] sm:leading-[1.7]">
-          {h.heroBody}
-        </p>
+          <p className="max-w-2xl text-[14px] leading-[1.6] text-muted sm:text-[17px] sm:leading-[1.7]">
+            {h.heroBody}
+          </p>
 
-        <div className="grid grid-cols-1 gap-2.5 pt-1 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-          <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="flex min-[400px]:col-span-2 sm:inline-flex">
+          <div className="grid grid-cols-2 gap-2.5 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:pt-1">
+            <motion.span whileTap={{ scale: 0.97 }} transition={APPLE_TAP_SPRING} className="col-span-2 flex sm:inline-flex">
+              <Link
+                href="/app"
+                className="group inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] sm:min-h-[52px] sm:w-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition-[filter] hover:brightness-105"
+              >
+                {t.nav.openApp}
+                <ArrowRight className="h-5 w-5 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:translate-x-0.5" />
+              </Link>
+            </motion.span>
+            <Button size="lg" variant="secondary" onClick={onScrollHowItWorks} className="w-full justify-center whitespace-nowrap !px-3 !text-[13px] sm:w-auto sm:!px-6 sm:!text-base">
+              {h.seeHowItWorks}
+            </Button>
             <Link
-              href="/app"
-              className="group inline-flex min-h-[50px] w-full items-center justify-center gap-2.5 rounded-full border border-emerald/50 bg-[linear-gradient(180deg,#6ff0bb,#2fc98d)] px-7 py-3 text-base font-semibold text-[#03140c] sm:min-h-[52px] sm:w-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_14px_34px_-14px_rgba(62,224,161,0.75)] transition-[filter] hover:brightness-105"
+              href="/markets"
+              className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line bg-panel/70 px-3 py-3 text-[13px] font-medium text-fg transition-colors hover:border-linestrong sm:min-h-[52px] sm:w-auto sm:px-5 sm:text-base"
             >
-              {t.nav.openApp}
-              <ArrowRight className="h-5 w-5 transition-transform duration-300 ease-[var(--apple-ease)] group-hover:translate-x-0.5" />
+              {h.exploreMarkets}
             </Link>
-          </motion.span>
-          <Button size="lg" variant="secondary" onClick={onScrollHowItWorks} className="w-full justify-center sm:w-auto">
-            {h.seeHowItWorks}
-          </Button>
-          <Link
-            href="/markets"
-            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-line bg-panel/70 px-5 py-3 text-sm font-medium text-fg transition-colors hover:border-linestrong sm:min-h-[52px] sm:w-auto sm:text-base"
-          >
-            {h.exploreMarkets}
-          </Link>
+          </div>
+        </div>
+
+        <div className="order-1 relative flex items-center justify-center lg:order-2">
+          <HeroSplitLedger3D />
         </div>
       </div>
 
