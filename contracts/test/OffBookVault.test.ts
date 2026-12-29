@@ -502,6 +502,36 @@ void describe('OffBook Day 2-3', async function () {
       await withdraw(bob, 1n * UNIT);
       assert.equal((await position(bob.account.address)).collateral, 2n * UNIT);
     });
+
+    void it('handles zero-amount deposit, borrow, repay, and withdraw cleanly as no-ops', async function () {
+      await openPosition(alice, 2n * UNIT, 400_000_000n);
+      await deposit(alice, 0n);
+      await borrow(alice, 0n);
+      await repay(alice, 0n);
+      await withdraw(alice, 0n);
+      const pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 2n * UNIT);
+      assert.equal(pos.debt, 400_000_000n);
+    });
+
+    void it('keeps pending liquidation check price snapshot consistent even if oracle moves before settlement', async function () {
+      // Open at 75% LTV ($600 -> 1 cWBNB, $450 debt). Start check at $600 (healthy).
+      await openPosition(alice, 1n * UNIT, 450_000_000n);
+      await vault.write.checkLiquidation([alice.account.address], { account: keeper.account });
+      const reqId = await vault.read.pendingRequestId([alice.account.address]);
+      const flagHandle = await vault.read.pendingLiquidationFlag([alice.account.address]);
+      // Oracle crashes AFTER check was requested, before settlement
+      await oracle.write.dropPriceBps([2500n], { account: keeper.account });
+      const res = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flagHandle });
+      await vault.write.settleLiquidation(
+        [alice.account.address, reqId, false, res.checkSignaturesArgs.decryptionProof],
+        { account: keeper.account },
+      );
+      assert.equal(await vault.read.pendingLiquidationCheck([alice.account.address]), false);
+      const pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 1n * UNIT);
+      assert.equal(pos.debt, 450_000_000n);
+    });
   });
 
   void it('uses the deployer account only as a label', function () {

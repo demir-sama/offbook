@@ -7,10 +7,12 @@ import {
   TOKEN_DECIMALS,
 } from "./constants";
 
-/** Parse a human token amount (6 decimals). Returns null for empty/invalid/overflowing input. */
+/** Parse a human token amount (up to 6 decimals). Returns null for empty, negative, >6 decimals, or overflowing input. */
 export function parseTokenAmount(input: string): bigint | null {
   const s = input.trim().replace(/,/g, "");
   if (!s || !/^\d*\.?\d*$/.test(s) || s === ".") return null;
+  const dotIdx = s.indexOf(".");
+  if (dotIdx !== -1 && s.length - dotIdx - 1 > TOKEN_DECIMALS) return null;
   try {
     const v = parseUnits(s, TOKEN_DECIMALS);
     if (v < 0n || v > MAX_UINT64) return null;
@@ -33,7 +35,7 @@ export function formatUsdPrice(price: bigint | null | undefined): string {
 }
 
 /**
- * LTV in basis points, mirroring the vault comparison:
+ * LTV as a percentage (0-100+, 2 decimals, e.g. 75.00 for 75%), mirroring the vault comparison:
  *   debt * PRICE_SCALE * BPS  ?  collateral * price * LTV_BPS
  * Returns null when collateral value is zero (undefined LTV). Debt 0 => 0.
  */
@@ -41,7 +43,7 @@ export function ltvBps(collateral: bigint, debt: bigint, price: bigint): number 
   if (debt === 0n) return 0;
   const collateralValue = collateral * price;
   if (collateralValue === 0n) return null;
-  return Number((debt * PRICE_SCALE * BPS_DENOMINATOR * 100n) / collateralValue) / 100;
+  return Number((debt * PRICE_SCALE * BPS_DENOMINATOR) / collateralValue) / 100;
 }
 
 /** Price (6 decimals) at which LTV reaches the 80% liquidation threshold. Null if no debt or no collateral. */
@@ -65,10 +67,10 @@ export function maxWithdraw(collateral: bigint, debt: bigint, price: bigint, max
   return collateral > required ? collateral - required : 0n;
 }
 
-export function formatBps(bps: number | null): string {
-  if (bps === null) return "—";
-  if (!Number.isFinite(bps)) return "∞";
-  return bps.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+export function formatBps(ltvPercent: number | null): string {
+  if (ltvPercent === null) return "—";
+  if (!Number.isFinite(ltvPercent)) return "∞";
+  return ltvPercent.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 }
 
 export function shortHex(h: string | undefined | null, head = 8, tail = 6): string {

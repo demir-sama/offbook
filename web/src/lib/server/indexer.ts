@@ -6,7 +6,9 @@ import { rpcCall } from "./rpc";
 import { ensureSchema, getDb } from "./db";
 import { acquireLock } from "./redis";
 
-const CHUNK_SIZE = 4_500n;
+const CHUNK_SIZE = 2_000n;
+const SUB_CHUNK_SIZE = 500n;
+const MAX_BLOCKS_PER_SYNC = 20_000n;
 const MAX_FIRST_SCAN_BLOCKS = 45_000n;
 
 type RawLog = {
@@ -16,6 +18,12 @@ type RawLog = {
   blockNumber: Hex;
   transactionHash: Hex;
   logIndex: Hex;
+};
+
+type ChunkScanResult = {
+  logs: RawLog[];
+  lastCompleteBlock: bigint | null;
+  complete: boolean;
 };
 
 export const EVENT_LABELS: Record<string, string> = {
@@ -32,6 +40,7 @@ export const EVENT_LABELS: Record<string, string> = {
 export type SyncResult = {
   ok: boolean;
   skipped?: boolean;
+  partial?: boolean;
   reason?: string;
   syncedFrom: string | null;
   syncedTo: string | null;
@@ -40,20 +49,45 @@ export type SyncResult = {
   totalEvents: number;
 };
 
-async function fetchLogsChunked(contract: Address, fromBlock: bigint, toBlock: bigint): Promise<RawLog[]> {
-  const out: RawLog[] = [];
+async function fetchRangeWithFallback(contract: Address, start: bigint, end: bigint): Promise<RawLog[]> {
+  try {
+    const logs = await rpcCall<RawLog[]>("eth_getLogs", [
+      { address: contract, fromBlock: toHex(start), toBlock: toHex(end) },
+    ]);
+    return Array.isArray(logs) ? logs : [];
+  } catch (err) {
+    // If the range is larger than SUB_CHUNK_SIZE, split into smaller sub-chunks so nodes with strict range caps succeed.
+    if (end - start + 1n <= SUB_CHUNK_SIZE) throw err;
+    const out: RawLog[] = [];
+    for (let s = start; s <= end; s += SUB_CHUNK_SIZE) {
+      const e = s + SUB_CHUNK_SIZE - 1n > end ? end : s + SUB_CHUNK_SIZE - 1n;
+      const subLogs = await rpcCall<RawLog[]>("eth_getLogs", [
+        { address: contract, fromBlock: toHex(s), toBlock: toHex(e) },
+      ]);
+      if (Array.isArray(subLogs)) out.push(...subLogs);
+    }
+    return out;
+  }
+}
+
+/**
+ * Fetches logs sequentially in bounded chunks. Stops at the first unrecoverable chunk failure
+ * and returns lastCompleteBlock so the caller NEVER advances the cursor past missed events.
+ */
+async function fetchLogsChunked(contract: Address, fromBlock: bigint, toBlock: bigint): Promise<ChunkScanResult> {
+  const logs: RawLog[] = [];
+  let lastCompleteBlock: bigint | null = null;
   for (let start = fromBlock; start <= toBlock; start += CHUNK_SIZE) {
     const end = start + CHUNK_SIZE - 1n > toBlock ? toBlock : start + CHUNK_SIZE - 1n;
     try {
-      const logs = await rpcCall<RawLog[]>("eth_getLogs", [
-        { address: contract, fromBlock: toHex(start), toBlock: toHex(end) },
-      ]);
-      if (Array.isArray(logs)) out.push(...logs);
+      const chunkLogs = await fetchRangeWithFallback(contract, start, end);
+      logs.push(...chunkLogs);
+      lastCompleteBlock = end;
     } catch {
-      // Skip a failing chunk rather than aborting the whole sync
+      return { logs, lastCompleteBlock, complete: false };
     }
   }
-  return out;
+  return { logs, lastCompleteBlock, complete: true };
 }
 
 /**
@@ -109,16 +143,22 @@ export async function syncEvents(options?: { force?: boolean }): Promise<SyncRes
     fromBlock = VAULT_DEPLOY_BLOCK >= floor ? VAULT_DEPLOY_BLOCK : floor;
   }
 
+  // Bound per-invocation catch-up so long idle gaps never time out serverless functions.
+  const scanToBlock =
+    fromBlock + MAX_BLOCKS_PER_SYNC - 1n < latestBlock ? fromBlock + MAX_BLOCKS_PER_SYNC - 1n : latestBlock;
+
   let insertedEvents = 0;
   let insertedOracleSnapshots = 0;
+  let advancedTo: bigint | null = prevSynced;
+  let partial = false;
 
-  if (fromBlock <= latestBlock) {
-    const [vaultLogs, oracleLogs] = await Promise.all([
-      fetchLogsChunked(addresses.vault, fromBlock, latestBlock),
-      fetchLogsChunked(addresses.oracle, fromBlock, latestBlock),
+  if (fromBlock <= scanToBlock) {
+    const [vaultScan, oracleScan] = await Promise.all([
+      fetchLogsChunked(addresses.vault, fromBlock, scanToBlock),
+      fetchLogsChunked(addresses.oracle, fromBlock, scanToBlock),
     ]);
 
-    for (const log of vaultLogs) {
+    for (const log of vaultScan.logs) {
       try {
         const decoded = decodeEventLog({
           abi: offBookVaultAbi,
@@ -163,7 +203,7 @@ export async function syncEvents(options?: { force?: boolean }): Promise<SyncRes
       }
     }
 
-    for (const log of oracleLogs) {
+    for (const log of oracleScan.logs) {
       try {
         const decoded = decodeEventLog({
           abi: testnetDemoOracleAbi,
@@ -194,19 +234,30 @@ export async function syncEvents(options?: { force?: boolean }): Promise<SyncRes
       }
     }
 
-    await sql`
-      INSERT INTO indexer_state (chain_id, last_synced_block, updated_at)
-      VALUES (${BSC_TESTNET_CHAIN_ID}, ${latestBlock.toString()}, NOW())
-      ON CONFLICT (chain_id) DO UPDATE
-      SET last_synced_block = EXCLUDED.last_synced_block, updated_at = NOW()
-    `;
+    // Only advance cursor to the highest block contiguously scanned by BOTH vault and oracle scans.
+    partial = !vaultScan.complete || !oracleScan.complete || scanToBlock < latestBlock;
+    if (vaultScan.lastCompleteBlock !== null && oracleScan.lastCompleteBlock !== null) {
+      const safeCursor =
+        vaultScan.lastCompleteBlock < oracleScan.lastCompleteBlock
+          ? vaultScan.lastCompleteBlock
+          : oracleScan.lastCompleteBlock;
+      advancedTo = safeCursor;
+      await sql`
+        INSERT INTO indexer_state (chain_id, last_synced_block, updated_at)
+        VALUES (${BSC_TESTNET_CHAIN_ID}, ${safeCursor.toString()}, NOW())
+        ON CONFLICT (chain_id) DO UPDATE
+        SET last_synced_block = GREATEST(indexer_state.last_synced_block, EXCLUDED.last_synced_block),
+            updated_at = NOW()
+      `;
+    }
   }
 
   const countRows = await sql`SELECT COUNT(*)::int AS count FROM vault_events`;
   return {
     ok: true,
+    ...(partial ? { partial: true } : {}),
     syncedFrom: fromBlock.toString(),
-    syncedTo: latestBlock.toString(),
+    syncedTo: (advancedTo ?? scanToBlock).toString(),
     insertedEvents,
     insertedOracleSnapshots,
     totalEvents: Number(countRows[0]?.count ?? 0),

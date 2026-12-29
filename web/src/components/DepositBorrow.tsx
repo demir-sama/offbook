@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import { useProtocolData, useContractWriter, useWalletState, type StepState } from "@/lib/use-offbook";
@@ -31,6 +31,7 @@ export function DepositBorrow() {
   const [borrowStr, setBorrowStr] = useState("");
   const [steps, setSteps] = useState<[StepState, StepState, StepState]>(["idle", "idle", "idle"]);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [hashes, setHashes] = useState<{ label: string; hash: Hex }[]>([]);
   const [result, setResult] = useState<{ tone: "emerald" | "amber" | "crimson"; text: string } | null>(null);
 
@@ -62,6 +63,8 @@ export function DepositBorrow() {
   }
 
   async function submit(mode: Mode) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setResult(null);
     setHashes([]);

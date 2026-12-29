@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import { useConnection, usePublicClient, useWalletClient } from "wagmi";
 import { useProtocolData, useContractWriter, useWalletState, type StepState } from "@/lib/use-offbook";
@@ -29,6 +29,7 @@ export function RepayWithdraw() {
   const [withdrawStr, setWithdrawStr] = useState("");
   const [steps, setSteps] = useState<[StepState, StepState, StepState]>(["idle", "idle", "idle"]);
   const [busy, setBusy] = useState<"repay" | "withdraw" | null>(null);
+  const busyRef = useRef(false);
   const [hash, setHash] = useState<Hex | null>(null);
   const [result, setResult] = useState<{ tone: "emerald" | "amber" | "crimson"; text: string } | null>(null);
 
@@ -66,7 +67,10 @@ export function RepayWithdraw() {
   }
 
   async function run(kind: "repay" | "withdraw") {
+    if (busyRef.current) return;
     const amount = kind === "repay" ? repay : withdraw;
+    if (amount === 0n) return;
+    busyRef.current = true;
     setBusy(kind);
     setResult(null);
     setHash(null);
@@ -129,6 +133,7 @@ export function RepayWithdraw() {
       setSteps((s) => s.map((x) => (x === "active" ? "error" : x)) as [StepState, StepState, StepState]);
       setResult({ tone: "crimson", text: describeError(e) });
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   }
@@ -156,6 +161,9 @@ export function RepayWithdraw() {
               onChange={(e) => setRepayStr(e.target.value)}
               hint={mine ? `Debt: ${formatToken(mine.debt)}` : undefined}
             />
+            {repayStr.trim() !== "" && parseTokenAmount(repayStr) === null && (
+              <Notice tone="crimson">Enter a valid amount with up to 6 decimals (max uint64).</Notice>
+            )}
             {mine && mine.debt > 0n && (
               <button className="num text-xs text-sky hover:underline" onClick={() => setRepayStr(formatUnitsPlain(mine.debt))}>
                 Repay full debt ({formatToken(mine.debt)})
@@ -183,6 +191,9 @@ export function RepayWithdraw() {
               onChange={(e) => setWithdrawStr(e.target.value)}
               hint={withdrawable !== null ? `Safe max: ${formatToken(withdrawable)}` : undefined}
             />
+            {withdrawStr.trim() !== "" && parseTokenAmount(withdrawStr) === null && (
+              <Notice tone="crimson">Enter a valid amount with up to 6 decimals (max uint64).</Notice>
+            )}
             {mine && (
               <div className="grid grid-cols-2 gap-2">
                 <Stat label="Collateral after" value={`${formatToken(afterWithdrawCollateral)} cWBNB`} />

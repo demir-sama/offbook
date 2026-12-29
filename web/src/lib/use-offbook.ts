@@ -119,7 +119,9 @@ export function useRefreshProtocol() {
 }
 
 /** Light (non-FHE) calls observed at ~30k-60k gas on BSC Testnet. */
-const LIGHT_GAS_FUNCTIONS = new Set(["setOperator", "mint", "approve", "setPrice"]);
+const LIGHT_GAS_FUNCTIONS = new Set(["setOperator", "mint", "approve", "setPrice", "dropPriceBps", "resetPrice"]);
+/** Tracks the next expected nonce per wallet address so rapid sequential txs never reuse a stale nonce across RPC nodes. */
+const nextNonceByAddress = new Map<string, number>();
 const LIGHT_FALLBACK_GAS = 250_000n;
 /**
  * FHE calls (faucetMint/deposit/borrow/repay/withdraw/wrap/checkLiquidation/settleLiquidation).
@@ -228,7 +230,14 @@ export function useContractWriter() {
         gasPrice = bumped > MIN_BSC_TESTNET_GAS_PRICE ? bumped : MIN_BSC_TESTNET_GAS_PRICE;
       }
 
-      const nonce = nonceRes.status === "fulfilled" ? nonceRes.value : undefined;
+      const addrKey = address.toLowerCase();
+      const trackedNonce = nextNonceByAddress.get(addrKey);
+      const nonce =
+        nonceRes.status === "fulfilled"
+          ? trackedNonce !== undefined
+            ? Math.max(nonceRes.value, trackedNonce)
+            : nonceRes.value
+          : trackedNonce;
 
       onStep?.("wallet");
       const sendTxWithRetry = async (): Promise<Hex> => {
@@ -246,8 +255,11 @@ export function useContractWriter() {
         try {
           return await walletClient.writeContract(txParams);
         } catch (err) {
-          // Auto-retry once after 1.5s if the wallet RPC threw a transient rate-limit error (never retry user rejection).
-          if (!isUserRejection(err) && isRpcRateLimitError(err)) {
+          // Auto-retry once after 1.5s only when an explicit nonce is pinned (preventing duplicate txs)
+          // and the error is a transient wallet RPC rate limit (never retry user rejection or already-known/nonce errors).
+          const errText = errorChainText(err).toLowerCase();
+          const alreadySubmitted = /already known|nonce too low|replacement transaction underpriced/.test(errText);
+          if (nonce !== undefined && !alreadySubmitted && !isUserRejection(err) && isRpcRateLimitError(err)) {
             console.warn(`[offbook] wallet RPC rate-limited on ${req.functionName}; retrying once after 1.5s`, err);
             await sleep(1_500);
             return await walletClient.writeContract(txParams);
@@ -257,6 +269,7 @@ export function useContractWriter() {
       };
 
       const hash = await sendTxWithRetry();
+      if (nonce !== undefined) nextNonceByAddress.set(addrKey, nonce + 1);
       log.add({ hash, label: req.label, from: address });
       onStep?.("confirm");
       const receipt = await client.waitForTransactionReceipt({

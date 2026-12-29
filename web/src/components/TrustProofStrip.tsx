@@ -42,7 +42,7 @@ const COPY = {
       {
         id: "tests",
         value: "33/33 Privacy Tests Passed",
-        caption: "Independent security checks",
+        caption: "Automated FHE test suite",
         tone: "text-emerald",
         dot: "bg-emerald",
         icon: CheckCircle2,
@@ -84,7 +84,7 @@ const COPY = {
       {
         id: "tests",
         value: "33/33 隐私测试通过",
-        caption: "独立安全核验记录",
+        caption: "自动化 FHE 隐私测试套件",
         tone: "text-emerald",
         dot: "bg-emerald",
         icon: CheckCircle2,
