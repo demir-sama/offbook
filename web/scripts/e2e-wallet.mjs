@@ -275,14 +275,14 @@ async function main() {
     await page.waitForSelector("header", { timeout: 15_000 });
     await sleep(1200);
     const shortB1 = borrower1Acct.address.slice(0, 8).toLowerCase();
-    let headerText = (await page.locator("header").innerText()).toLowerCase();
+    let headerText = (await page.locator("header").first().innerText()).toLowerCase();
     if (!headerText.includes(shortB1)) {
-      const connectBtn = page.locator("header button", { hasText: /Connect|连接/i }).first();
+      const connectBtn = page.locator("header").first().locator("button", { hasText: /Connect|连接/i }).first();
       await connectBtn.click();
       await sleep(350);
       await page.locator("[role='dialog'] button", { hasText: /MetaMask|Browser Wallet|Injected/i }).first().click();
       await sleep(1800);
-      headerText = (await page.locator("header").innerText()).toLowerCase();
+      headerText = (await page.locator("header").first().innerText()).toLowerCase();
     }
     logStep("Connect Wallet via UI", headerText.includes(shortB1), { addr: borrower1Acct.address });
 
@@ -290,7 +290,7 @@ async function main() {
     chainIdHex = "0x1";
     await page.evaluate(() => window.__offbookEmit("chainChanged", "0x1"));
     await sleep(600);
-    const switchBtn = page.locator("header button", { hasText: /Switch|97|BSC/i }).first();
+    const switchBtn = page.locator("header").first().locator("button", { hasText: /Switch|97|BSC/i }).first();
     const sawWrongChain = await switchBtn.isVisible().catch(() => false);
     if (sawWrongChain) {
       await switchBtn.click();
@@ -304,7 +304,7 @@ async function main() {
     // 3. Reload while connected
     await page.reload({ waitUntil: "domcontentloaded" });
     await sleep(1800);
-    const headerAfterReload = (await page.locator("header").innerText()).toLowerCase();
+    const headerAfterReload = (await page.locator("header").first().innerText()).toLowerCase();
     logStep("Reload While Connected", headerAfterReload.includes(shortB1), { persisted: headerAfterReload.includes(shortB1) });
 
     // 4. User Rejection on Mint 10 cWBNB
@@ -317,7 +317,7 @@ async function main() {
     // 5. Mint 10 cWBNB
     const txBeforeMint = sentTxHashes.length;
     await page.locator("button", { hasText: /Mint 10 cWBNB/i }).click();
-    await page.waitForFunction(() => /Minted 10 cWBNB/i.test(document.body.innerText), null, { timeout: 60_000 });
+    await page.waitForFunction(() => /Minted 10 test cWBNB/i.test(document.body.innerText), null, { timeout: 60_000 });
     logStep("Mint 10 cWBNB", sentTxHashes.length > txBeforeMint, { txs: sentTxHashes.slice(txBeforeMint) });
 
     // 6. Approve Vault Operator (2 sequential txs)
@@ -325,14 +325,14 @@ async function main() {
     const opBtn = page.locator("button", { hasText: /Approve Vault Operator/i });
     if (await opBtn.isVisible().catch(() => false)) {
       await opBtn.click();
-      await page.waitForFunction(() => /Operator approved|Vault approved/i.test(document.body.innerText), null, { timeout: 90_000 });
+      await page.waitForFunction(() => /Vault approved as operator/i.test(document.body.innerText), null, { timeout: 90_000 });
     }
     logStep("Approve Vault Operator (cWBNB + cUSDCMock)", sentTxHashes.length > txBeforeOp, { txs: sentTxHashes.slice(txBeforeOp) });
 
     // 7. Get 1,000 cUSDCMock (3 sequential txs: mint, approve, wrap)
     const txBeforeUsdc = sentTxHashes.length;
     await page.locator("button", { hasText: /Get 1,000 cUSDCMock/i }).click();
-    await page.waitForFunction(() => /Wrapped 1,000 cUSDCMock|1,000 cUSDCMock ready/i.test(document.body.innerText), null, { timeout: 120_000 });
+    await page.waitForFunction(() => /Shielded 1,000 USDCMock into cUSDCMock/i.test(document.body.innerText), null, { timeout: 120_000 });
     logStep("Get 1,000 cUSDCMock (mint+approve+wrap)", sentTxHashes.length >= txBeforeUsdc + 3, { txs: sentTxHashes.slice(txBeforeUsdc) });
 
     // 8. Connected /app Mobile Layout at 360px & 390px + screenshot
@@ -340,13 +340,13 @@ async function main() {
     await sleep(400);
     const m360 = await page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth - window.innerWidth,
-      headerRight: Math.round(Math.max(...Array.from(document.querySelectorAll("header a, header button")).map((e) => e.getBoundingClientRect().right)) - window.innerWidth),
+      headerRight: Math.round(Math.max(...Array.from(document.querySelector("header").querySelectorAll("a, button")).map((e) => e.getBoundingClientRect().right)) - window.innerWidth),
     }));
     await page.setViewportSize({ width: 390, height: 844 });
     await sleep(400);
     const m390 = await page.evaluate(() => ({
       overflow: document.documentElement.scrollWidth - window.innerWidth,
-      headerRight: Math.round(Math.max(...Array.from(document.querySelectorAll("header a, header button")).map((e) => e.getBoundingClientRect().right)) - window.innerWidth),
+      headerRight: Math.round(Math.max(...Array.from(document.querySelector("header").querySelectorAll("a, button")).map((e) => e.getBoundingClientRect().right)) - window.innerWidth),
     }));
     await page.screenshot({ path: SCREENSHOT_PATH, fullPage: false });
     logStep("Connected /app Mobile Layout (360px & 390px)", m360.overflow <= 0 && m390.overflow <= 0 && m360.headerRight <= 1 && m390.headerRight <= 1, {
@@ -367,7 +367,7 @@ async function main() {
     const decInvalid = /valid amount/i.test(await page.locator("main").innerText());
     await depInput.fill("0");
     await sleep(150);
-    const zeroDisabled = await page.locator("button", { hasText: /Deposit/i }).first().isDisabled();
+    const zeroDisabled = await page.locator("button:not([role='tab'])", { hasText: /Deposit/i }).first().isDisabled();
     logStep("Invalid Inputs (negative, >6 decimals, zero)", negInvalid && decInvalid && zeroDisabled, { negInvalid, decInvalid, zeroDisabled });
 
     // 10. Deposit 2 cWBNB + Borrow 600 cUSDCMock (50.00% LTV) + double-click test
@@ -379,7 +379,7 @@ async function main() {
       return m ? m[1].trim() : "not-found";
     });
     const txBeforeDepBor = sentTxHashes.length;
-    const depBtn = page.locator("button", { hasText: /Deposit & Borrow|Deposit/i }).first();
+    const depBtn = page.locator("button:not([role='tab'])", { hasText: /Deposit & Borrow|Deposit/i }).first();
     // Rapid double-click to verify busyRef guard prevents duplicate txs
     await depBtn.dblclick();
     await page.waitForFunction(() => /Deposit & borrow confirmed|Borrow confirmed/i.test(document.body.innerText), null, { timeout: 150_000 });
@@ -421,6 +421,16 @@ async function main() {
     const repayIn = page.locator("input").nth(0);
     const withdrawIn = page.locator("input").nth(1);
 
+    // 13-pre. Verify RepayWithdraw invalid inputs (-5, >6 decimals) show crimson error notice
+    await repayIn.fill("-5");
+    await sleep(150);
+    const repayNegInvalid = /valid amount/i.test(await page.locator("main").innerText());
+    await withdrawIn.fill("1.1234567");
+    await sleep(150);
+    const withdrawDecInvalid = /valid amount/i.test(await page.locator("main").innerText());
+    logStep("RepayWithdraw Invalid Input Notices (-5 & >6 decimals)", repayNegInvalid && withdrawDecInvalid, { repayNegInvalid, withdrawDecInvalid });
+    await withdrawIn.fill("");
+
     // 13a. Partial repay 200 (600 -> 400)
     await repayIn.fill("200");
     const txBeforeRepay1 = sentTxHashes.length;
@@ -440,7 +450,8 @@ async function main() {
     const txBeforeOverRepay = sentTxHashes.length;
     await page.locator("button", { hasText: /^Repay$/i }).click();
     await page.waitForFunction(() => /Repay confirmed/i.test(document.body.innerText), null, { timeout: 120_000 });
-    logStep("Over-Repay 500 cUSDCMock (FHE.min cap -> debt 0)", sentTxHashes.length > txBeforeOverRepay, { txs: sentTxHashes.slice(txBeforeOverRepay) });
+    const overRepayText = await page.locator("main").innerText();
+    logStep("Over-Repay 500 cUSDCMock (FHE.min cap -> debt 0)", sentTxHashes.length > txBeforeOverRepay && /FHE\.min|Remaining debt: 0\.00/i.test(overRepayText), { txs: sentTxHashes.slice(txBeforeOverRepay), cappedMsg: /FHE\.min/i.test(overRepayText) });
 
     // 13d. Full withdraw 2 cWBNB
     await withdrawIn.fill("2");
@@ -454,7 +465,7 @@ async function main() {
     await page.locator("input").nth(0).fill("1");
     await page.locator("input").nth(1).fill("450");
     const txBeforePos2 = sentTxHashes.length;
-    await page.locator("button", { hasText: /Deposit & Borrow|Deposit/i }).first().click();
+    await page.locator("button:not([role='tab'])", { hasText: /Deposit & Borrow|Deposit/i }).first().click();
     await page.waitForFunction(() => /Deposit & borrow confirmed|Borrow confirmed/i.test(document.body.innerText), null, { timeout: 150_000 });
     logStep("Open Position #2 (1 cWBNB, 450 cUSDCMock = 75% LTV)", sentTxHashes.length >= txBeforePos2 + 2, { txs: sentTxHashes.slice(txBeforePos2) });
 
@@ -493,6 +504,12 @@ async function main() {
     const passed = steps.filter((s) => s.pass).length;
     console.log("=== E2E SUMMARY: " + passed + "/" + steps.length + " PASSED ===");
   } finally {
+    if (steps.length < 18) {
+      try {
+        console.log("=== MAIN TEXT AT EXIT ===\n" + (await page.locator("main").innerText()).slice(0, 1500));
+        console.log("=== CONSOLE ERRORS AT EXIT ===", consoleErrors.slice(-10));
+      } catch {}
+    }
     await browser.close();
     await resetOracleIfNeeded();
     await sweepBack(borrower1Acct);
