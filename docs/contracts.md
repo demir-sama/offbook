@@ -16,7 +16,7 @@ Source: [`contracts/contracts`](../contracts/contracts). Compiler: Solidity `^0.
 | `ORACLE_DECIMALS` | 6 | Oracle prices must use 6 decimals |
 | `MAX_ORACLE_PRICE` | 1,000,000,000,000 | Upper bound on accepted oracle price |
 
-The constructor takes the collateral token, the debt token and an `IPriceOracle`, and rejects zero addresses or tokens that are not 6 decimals. The vault has no admin or owner functions.
+The constructor takes the collateral token, the debt token and an `IPriceOracle`, and rejects zero addresses or tokens that are not 6 decimals. The vault contract holds deposited collateral and lending liquidity. The vault has no admin or owner functions.
 
 ### Functions
 

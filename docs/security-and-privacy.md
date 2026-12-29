@@ -11,7 +11,8 @@ It does **not** hide:
 - which wallet interacted with the vault, and when;
 - that a deposit, borrow, repay, withdraw or liquidation check happened (event names are public);
 - the public BNB/USD oracle price;
-- whether a borrower currently has a pending liquidation check.
+- whether a borrower currently has a pending liquidation check, and the published yes/no liquidation results;
+- public ERC-20 steps taken before wrapping USDCMock into confidential cUSDCMock.
 
 ## Confidentiality matrix
 
@@ -21,18 +22,19 @@ It does **not** hide:
 | Debt | Encrypted `euint64` handle | Decrypts with an EIP-712 permit | Ciphertext handle only |
 | Current LTV | Not stored; computed on ciphertext | Computed locally after decryption | Hidden |
 | Liquidation price | Not stored | Computed locally after decryption | Hidden |
-| Liquidation result | `ebool`, publicly decryptable only while a check is pending | Sees the boolean | Sees the boolean only |
+| Liquidation result | `ebool`, permanently publicly decryptable once a check marks it so | Sees the boolean | Sees the boolean only |
 | Oracle price | Public | Public | Public |
 | Events | Ciphertext handles, never cleartext amounts | — | Handles only |
 
 ## Design choices
 
-- **No revert-based leaks.** A borrow or withdrawal that would break the 75% limit does not revert. `FHE.select` replaces the amount with an encrypted zero, so the outcome of the transaction does not tell observers whether the limit was hit.
+- **No limit errors on refused actions.** A borrow or withdrawal that would break the 75% limit does not revert. `FHE.select` replaces the amount with an encrypted zero, so the outcome of the transaction does not tell observers whether the limit was hit.
 - **Strict access control.** Position handles are allowed (`FHE.allow`) only to the vault and the owning borrower. Only the liquidation boolean is ever marked publicly decryptable.
+- **Custody.** Deposited collateral and supplied liquidity are held by the OffBook vault contract. The vault has no admin or owner functions and releases funds according to its withdrawal and liquidation rules.
 - **Owner-only decryption in the browser.** The Zama SDK keeps permits and keys in memory only. Switching accounts clears the decrypted session. The dashboard includes a second-wallet privacy test that shows another account being refused.
 - **Settlement safety.** `settleLiquidation` checks that a check is pending and that the request id matches, verifies the KMS signature over the flag with `FHE.checkSignatures`, and releases the lock before transferring tokens. The vault uses `nonReentrant`.
 - **Precision.** Collateral, debt and price use 6 decimals. Comparisons widen to `euint128` and multiply before dividing. Tests cover the 74.9%, 75.0% and 75.1% boundaries.
-- **Backend isolation.** The backend indexes public events and handles only. It never receives plaintext amounts, permits or keys.
+- **Backend isolation.** The indexer stores public events and handles only. The app does not send decrypted positions, permits or private keys to the OffBook backend. Decryption requests go to the Zama relayer, and questions submitted to the Skill Agent go to the OffBook backend.
 - **RPC proxy hardening.** `/api/rpc` only forwards an allow-listed set of JSON-RPC methods and rate limits clients.
 - **HTTP headers.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a restrictive `Permissions-Policy`.
 - **Secrets.** Deployer keys are read from environment variables only and are never committed. See [`.env.example`](../.env.example).

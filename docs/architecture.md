@@ -58,7 +58,7 @@ flowchart TB
 
 ## Backend
 
-The backend never sees plaintext positions, decryption permits or private keys. It reads public chain data and serves it to the UI.
+The app does not send plaintext positions, decryption permits or private keys to the OffBook backend. The backend reads public chain data and serves it to the UI; it also receives questions sent to the Skill Agent.
 
 | Concern | Implementation |
 | --- | --- |

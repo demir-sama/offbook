@@ -26,7 +26,7 @@ In **Testnet faucet & approvals**:
 
 ## 3. Deposit and borrow
 
-Open **Deposit & Borrow**. Enter the cWBNB to deposit and the cUSDCMock to borrow. The form previews your projected LTV and liquidation price before encrypting. Keep the LTV at or below 75%.
+Open **Deposit & Borrow**. Enter the cWBNB to deposit and the cUSDCMock to borrow. Depositing moves your cWBNB from your wallet into the vault contract, which holds it under its own rules; no company controls it. The form previews your projected LTV and liquidation price before encrypting. Keep the LTV at or below 75%.
 
 If you try to borrow more than 75%, the transaction still succeeds but borrows nothing. The app tells you the request was not filled.
 
@@ -34,7 +34,7 @@ If you try to borrow more than 75%, the transaction still succeeds but borrows n
 
 ## 4. See your private position
 
-Open **Split Dashboard** and decrypt. Your wallet asks you to sign a message; this is not a transaction and costs no gas. Your collateral, debt, LTV and liquidation price appear on the left. The right side shows what everyone else sees: locked ciphertext.
+Open **Split Dashboard** and decrypt. Your wallet asks you to sign a message; this is not a transaction and costs no gas. Your collateral, debt, LTV and liquidation price appear on the left. The right side shows the public representation of those position values: locked ciphertext. Your wallet address, the types of actions you take and published liquidation results remain public.
 
 ![Private view versus public view](assets/screens/journey-private-vs-public.png)
 

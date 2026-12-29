@@ -10,7 +10,7 @@
 
 **Borrow cash against your crypto without showing your balance.**
 
-OffBook is a private lending vault on BNB Chain. You deposit collateral, borrow stablecoins, and repay later, just like any crypto loan. The difference: your collateral, your debt, your loan ratio and your liquidation price are stored **encrypted onchain**, so other people, trackers and liquidation bots cannot see them. Only you can unlock your numbers, and your funds never leave your own wallet.
+OffBook is a private lending vault on BNB Chain. You deposit collateral, borrow stablecoins, and repay later, just like any crypto loan. The difference: your collateral and debt are stored **encrypted onchain**, which also hides your loan ratio and liquidation price from public trackers and liquidation bots. You unlock your numbers by signing with your wallet. Depositing moves your collateral from your wallet into the vault contract, which holds it and releases it under its own rules; no company controls the vault. Wallet addresses and transaction activity remain public.
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-offbook--eight.vercel.app-3ee0a1?style=for-the-badge&labelColor=0b0f14)](https://offbook-eight.vercel.app)
 [![Open the app](https://img.shields.io/badge/Open%20the%20app-%2Fapp-f0b35a?style=for-the-badge&labelColor=0b0f14)](https://offbook-eight.vercel.app/app)
@@ -84,15 +84,15 @@ No install needed. You only need a browser wallet and free testnet tokens.
 
 ## The problem it solves
 
-On a normal crypto lending app, every loan is public. Anyone can look up how much you deposited, how much you owe, and the exact price at which your loan gets liquidated.
+On typical public crypto lending apps, loan amounts are public. Anyone can look up how much you deposited, how much you owe, and the exact price at which your loan gets liquidated.
 
 That creates three problems:
 
 - **Liquidation hunting.** Bots can spot loans sitting close to their liquidation price and trade around them, pushing borrowers over the edge.
 - **No financial privacy.** Competitors, employers or strangers can read your full borrowing history from a block explorer.
-- **The usual "private" alternatives ask you to trust a custodian** or move to an offchain venue, so you give up control of your funds.
+- **Some private alternatives rely on a custodian** or an offchain venue, so you have to trust another party to hold your funds.
 
-**OffBook keeps the loan onchain and in your own wallet, but stores the sensitive numbers as encrypted data.** The vault checks loan limits and liquidations directly on the encrypted values using Zama's Fully Homomorphic Encryption (FHE). Outsiders see that *something* happened, never *how much*.
+**OffBook is managed by an onchain vault contract, which holds deposited collateral and stores sensitive numbers as encrypted data.** You use your wallet to deposit, borrow, repay and withdraw. The vault checks loan limits and liquidations directly on the encrypted values using Zama's Fully Homomorphic Encryption (FHE). In the encrypted vault flow, outsiders can see that *something* happened, but not *how much*. Public token steps, such as minting the underlying test stablecoin before wrapping it, remain visible.
 
 <p align="center">
   <img alt="Homepage comparison: what a stranger sees on a regular crypto loan versus an OffBook private loan" src="docs/assets/screens/home-privacy-lens.png" width="100%">
@@ -102,11 +102,11 @@ That creates three problems:
 
 In plain words:
 
-1. **Your browser locks your amounts before sending them.** When you deposit or borrow, the Zama SDK encrypts the amount on your device. The transaction carries ciphertext, not the number.
-2. **The vault does the math on locked data.** It checks "is this borrow within 75% of my collateral value?" without ever decrypting anything.
-3. **Refused actions don't reveal anything.** If a borrow or withdrawal would break the limit, the vault quietly moves an encrypted zero instead of failing with an error message. The transaction still succeeds, so nobody can learn your limit from an error.
-4. **Only you can read your position.** You sign a message (an EIP-712 permit) and the Zama relayer returns your decrypted numbers to your browser only.
-5. **Liquidations reveal one yes/no answer.** Anyone can ask the vault "is this loan unsafe?". The vault computes it on encrypted data and reveals only a single boolean: liquidatable or not.
+1. **Your browser locks your amounts before sending them.** When you deposit or borrow, the Zama SDK encrypts the amount in your browser and creates an input proof. The vault transaction carries ciphertext, not the number.
+2. **The vault does the math on locked data.** Risk checks answer questions such as "is this borrow within 75% of my collateral value?" by computing on encrypted values.
+3. **Refused actions don't revert with a limit error.** If a borrow or withdrawal would break the limit, the vault moves an encrypted zero instead of failing with an error message. The transaction still succeeds, which avoids revealing the outcome through a revert message.
+4. **Only the borrower is authorized to read their position.** You sign a message (an EIP-712 permit) and the Zama relayer returns your decrypted numbers to your browser. Decryption relies on Zama's access control and key management services.
+5. **Liquidations reveal one yes/no answer.** Anyone can ask the vault "is this loan unsafe?". The vault computes it on encrypted data and publicly reveals a single boolean: liquidatable or not. That published result remains public after the check.
 
 | Rule | Value |
 | --- | --- |
@@ -178,7 +178,7 @@ On the left, **what you see**: after signing the permit, your browser shows 2.00
 </tr>
 <tr>
 <td><b>Borrowing past 75%</b> succeeds onchain but moves an encrypted zero. The app detects this and tells you the debt did not change.</td>
-<td><b>Withdrawing too much collateral</b> is also a silent no-op, so the loan never becomes unsafe through a withdrawal.</td>
+<td><b>Withdrawing too much collateral</b> is also a silent no-op, so the vault does not allow a withdrawal that would leave the position above 75% LTV.</td>
 </tr>
 </table>
 
@@ -214,13 +214,13 @@ On the left, **what you see**: after signing the permit, your browser shows 2.00
   <img alt="Demo oracle reset back to $600 after the liquidation test" src="docs/assets/screens/journey-oracle-reset.png" width="80%">
 </p>
 
-### 8. Another wallet sees nothing
+### 8. Another wallet cannot decrypt the position
 
 <p align="center">
   <img alt="Second wallet view of the vault with no decrypted private balances" src="docs/assets/screens/journey-second-wallet.png" width="80%">
 </p>
 
-Switching accounts clears the decrypted session. A different wallet cannot read the first borrower's numbers.
+Switching accounts clears the decrypted session. A different wallet cannot decrypt the first borrower's collateral or debt, although public transaction metadata and published liquidation results remain visible.
 
 ### The rest of the product
 
@@ -397,7 +397,7 @@ Full details: [docs/architecture.md](docs/architecture.md) and [docs/contracts.m
 | Debt | Encrypted `euint64` | Can decrypt | Ciphertext handle only |
 | Current LTV | Not stored, computed on ciphertext | Computed locally after decryption | Hidden |
 | Liquidation price | Not stored | Computed locally after decryption | Hidden |
-| Liquidation result | `ebool`, public only for a pending check | Sees the boolean | Sees the boolean only |
+| Liquidation result | `ebool`, public once a check reveals it | Sees the boolean | Sees the boolean only |
 | Oracle price | Public number | Public | Public |
 | Pending check lock and request id | Public | Public | Public (needed so anyone can settle) |
 | Wallet addresses and that an action happened | Public | Public | Public |
@@ -426,7 +426,7 @@ Deployment record: [`contracts/deployments/bscTestnet.json`](contracts/deploymen
 
 ## Backend API
 
-All routes live under `web/src/app/api`. The backend only handles **public** data: ciphertext handles, event names, addresses and transaction hashes. It never receives plaintext positions or decryption keys.
+All routes live under `web/src/app/api`. The chain data handled by the backend is **public**: ciphertext handles, event names, addresses, transaction hashes and public liquidation flags. The app does not send decrypted positions or decryption keys to the backend. The backend also receives questions submitted to the Skill Agent.
 
 | Route | Method | Purpose |
 | --- | --- | --- |
