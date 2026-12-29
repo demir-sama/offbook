@@ -12,6 +12,7 @@ import { APPLE_SPRING, APPLE_TAP_SPRING } from "@/lib/motion";
 import { shortAddress } from "@/lib/math";
 import { useWalletModal } from "./WalletModal";
 import { useLanguage } from "./LanguageProvider";
+import { APP_I18N } from "@/lib/app-i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { CornerSidebar } from "./CornerSidebar";
@@ -26,7 +27,7 @@ export function Header() {
   const { disconnect } = useDisconnect();
   const { switchToBscTestnet, isPending: switching } = useSwitchToBscTestnet();
   const walletModal = useWalletModal();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sound = useSound();
@@ -70,7 +71,7 @@ export function Header() {
           </div>
 
           {/* Center: Wide Desktop Nav (xl+) */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
+          <nav aria-label={APP_I18N[lang].a11y.primaryNav} className="hidden items-center gap-1 xl:flex">
             {navLinks.map((item) => {
               const active = item.href === "/" ? pathname === "/" : Boolean(pathname?.startsWith(item.href));
               return (

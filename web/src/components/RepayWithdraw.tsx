@@ -10,7 +10,9 @@ import { addresses, BSC_TESTNET_CHAIN_ID } from "@/lib/deployments";
 import { offBookVaultAbi } from "@/lib/abi/OffBookVault";
 import { MAX_LTV_BPS } from "@/lib/constants";
 import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, maxWithdraw, parseTokenAmount } from "@/lib/math";
-import { describeError } from "@/lib/errors";
+import { classifyError, formatClassifiedError, type ClassifiedError } from "@/lib/errors";
+import { APP_I18N } from "@/lib/app-i18n";
+import { useLanguage } from "./LanguageProvider";
 import { playTxError } from "@/lib/sound";
 import { Button, Field, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
 import { FastRpcAction } from "./FastRpcButton";
@@ -31,7 +33,26 @@ export function RepayWithdraw() {
   const [busy, setBusy] = useState<"repay" | "withdraw" | null>(null);
   const busyRef = useRef(false);
   const [hash, setHash] = useState<Hex | null>(null);
-  const [result, setResult] = useState<{ tone: "emerald" | "amber" | "crimson"; text: string } | null>(null);
+  const { lang } = useLanguage();
+  const x = APP_I18N[lang].repay;
+  const c = APP_I18N[lang].common;
+  type ResultKey =
+    | "repayZero" | "repayCapped" | "repayOk" | "repayUnverified"
+    | "withdrawZero" | "withdrawOk" | "withdrawUnverifiedUnsafe" | "withdrawUnverified";
+  const [result, setResult] = useState<
+    | { tone: "emerald" | "amber"; key: ResultKey; a?: string; b?: string; d?: string }
+    | { tone: "crimson"; error: ClassifiedError }
+    | null
+  >(null);
+  const resultText = !result
+    ? ""
+    : result.tone === "crimson"
+      ? formatClassifiedError(result.error, lang)
+      : result.key === "repayCapped"
+        ? x.repayCapped(result.a ?? "", result.b ?? "", result.d ?? "")
+        : result.key === "repayOk" || result.key === "withdrawOk"
+          ? x[result.key](result.a ?? "", result.b ?? "")
+          : x[result.key];
 
   const mine = session && address && session.owner.toLowerCase() === address.toLowerCase() ? session : null;
   const price = d?.price ?? 0n;
@@ -103,35 +124,30 @@ export function RepayWithdraw() {
         if (before && after) {
           const paid = before.debt - after.debt;
           if (paid === 0n && before.debt > 0n) {
-            setResult({ tone: "amber", text: "Repay confirmed, but decrypted debt did not decrease. The vault pulled an encrypted zero — check that you hold cUSDCMock and approved the vault as operator." });
+            setResult({ tone: "amber", key: "repayZero" });
           } else if (repay > before.debt) {
-            setResult({ tone: "emerald", text: `Repay confirmed. You requested ${formatToken(repay)} but only ${formatToken(paid)} was owed; the over-repay was capped onchain by FHE.min(repay, debt). Remaining debt: ${formatToken(after.debt)} cUSDCMock.` });
+            setResult({ tone: "emerald", key: "repayCapped", a: formatToken(repay), b: formatToken(paid), d: formatToken(after.debt) });
           } else {
-            setResult({ tone: "emerald", text: `Repay confirmed. Debt decreased by ${formatToken(paid)} to ${formatToken(after.debt)} cUSDCMock.` });
+            setResult({ tone: "emerald", key: "repayOk", a: formatToken(paid), b: formatToken(after.debt) });
           }
         } else {
-          setResult({ tone: "emerald", text: "Repay confirmed. Decrypt your position to verify the new debt." });
+          setResult({ tone: "emerald", key: "repayUnverified" });
         }
       } else if (before && after) {
         const moved = before.collateral - after.collateral;
         if (moved === 0n) {
-          setResult({ tone: "amber", text: "Withdraw confirmed, but your decrypted collateral did not change. The branchless guard (insufficient collateral or remaining LTV above 75%) executed a 0 no-op without reverting or leaking your LTV." });
+          setResult({ tone: "amber", key: "withdrawZero" });
         } else {
-          setResult({ tone: "emerald", text: `Withdraw confirmed. ${formatToken(moved)} cWBNB returned. Remaining collateral: ${formatToken(after.collateral)} cWBNB.` });
+          setResult({ tone: "emerald", key: "withdrawOk", a: formatToken(moved), b: formatToken(after.collateral) });
         }
       } else {
-        setResult({
-          tone: withdrawUnsafe ? "amber" : "emerald",
-          text: withdrawUnsafe
-            ? "Withdraw confirmed. Your preview indicated this withdraw is unsafe, so it was likely converted to a 0 no-op. Decrypt your position to verify."
-            : "Withdraw confirmed. Decrypt your position to verify the remaining collateral.",
-        });
+        setResult({ tone: withdrawUnsafe ? "amber" : "emerald", key: withdrawUnsafe ? "withdrawUnverifiedUnsafe" : "withdrawUnverified" });
       }
     } catch (e) {
       // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
       playTxError();
       setSteps((s) => s.map((x) => (x === "active" ? "error" : x)) as [StepState, StepState, StepState]);
-      setResult({ tone: "crimson", text: describeError(e) });
+      setResult({ tone: "crimson", error: classifyError(e) });
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -139,73 +155,73 @@ export function RepayWithdraw() {
   }
 
   const stepList: Step[] = [
-    { label: "Encrypt input", state: steps[0] },
-    { label: "Submit tx", state: steps[1] },
-    { label: "Confirmed on BSC Testnet", state: steps[2] },
+    { label: c.encryptInput, state: steps[0] },
+    { label: c.submitTx, state: steps[1] },
+    { label: c.confirmedOnBsc, state: steps[2] },
   ];
   const locked = !!d?.pending;
 
   return (
     <div className="space-y-4">
-      {!mine && <Notice>Decrypt your position on the dashboard for exact previews and post-transaction verification.</Notice>}
-      {locked && <Notice tone="amber">A liquidation check is pending for your position; repay and withdraw are locked until it settles.</Notice>}
+      {!mine && <Notice>{x.decryptHint}</Notice>}
+      {locked && <Notice tone="amber">{x.pendingHint}</Notice>}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel eyebrow="F3" title="Repay cUSDCMock"
-          subtitle="Reduce your encrypted debt balance privately.">
+        <Panel eyebrow="F3" title={x.repayTitle}
+          subtitle={x.repaySubtitle}>
           <div className="space-y-4">
             <Field
-              label="Repay amount"
+              label={x.repayAmount}
               suffix="cUSDCMock"
               placeholder="0.00"
               value={repayStr}
               onChange={(e) => setRepayStr(e.target.value)}
-              hint={mine ? `Debt: ${formatToken(mine.debt)}` : undefined}
+              hint={mine ? `${x.debtHint} ${formatToken(mine.debt)}` : undefined}
             />
             {repayStr.trim() !== "" && parseTokenAmount(repayStr) === null && (
-              <Notice tone="crimson">Enter a valid amount with up to 6 decimals (max uint64).</Notice>
+              <Notice tone="crimson">{c.invalidAmount}</Notice>
             )}
             {mine && mine.debt > 0n && (
               <button className="num text-xs text-sky hover:underline" onClick={() => setRepayStr(formatUnitsPlain(mine.debt))}>
-                Repay full debt ({formatToken(mine.debt)})
+                {x.repayFull(formatToken(mine.debt))}
               </button>
             )}
-            <Notice>Over-repayment is safely capped onchain with FHE.min(repay, debt); you never pay more than you owe. Requires cUSDCMock balance and vault operator approval.</Notice>
-            {mine && repay > mine.debt && <Notice tone="amber">Requested more than your debt. Only {formatToken(repayCapped)} cUSDCMock will be pulled.</Notice>}
+            <Notice>{x.repayNote}</Notice>
+            {mine && repay > mine.debt && <Notice tone="amber">{x.overRepay(formatToken(repayCapped))}</Notice>}
             {mine && afterRepayDebt !== null && repay > 0n && (
-              <Stat label="Projected debt after repay" value={`${formatToken(afterRepayDebt)} cUSDCMock`} />
+              <Stat label={x.projDebtAfter} value={`${formatToken(afterRepayDebt)} cUSDCMock`} />
             )}
             <Button variant="primary" disabled={!ready || busy !== null || repay === 0n || locked} loading={busy === "repay"} onClick={() => run("repay")}>
-              Repay
+              {x.repayBtn}
             </Button>
           </div>
         </Panel>
 
-        <Panel eyebrow="F3" title="Withdraw cWBNB"
-          subtitle="Withdraw collateral while keeping your encrypted LTV at or below 75%.">
+        <Panel eyebrow="F3" title={x.withdrawTitle}
+          subtitle={x.withdrawSubtitle}>
           <div className="space-y-4">
             <Field
-              label="Withdraw amount"
+              label={x.withdrawAmount}
               suffix="cWBNB"
               placeholder="0.00"
               value={withdrawStr}
               onChange={(e) => setWithdrawStr(e.target.value)}
-              hint={withdrawable !== null ? `Safe max: ${formatToken(withdrawable)}` : undefined}
+              hint={withdrawable !== null ? `${x.safeMax} ${formatToken(withdrawable)}` : undefined}
             />
             {withdrawStr.trim() !== "" && parseTokenAmount(withdrawStr) === null && (
-              <Notice tone="crimson">Enter a valid amount with up to 6 decimals (max uint64).</Notice>
+              <Notice tone="crimson">{c.invalidAmount}</Notice>
             )}
             {mine && (
               <div className="grid grid-cols-2 gap-2">
-                <Stat label="Collateral after" value={`${formatToken(afterWithdrawCollateral)} cWBNB`} />
-                <Stat label="LTV after" value={formatBps(withdrawLtv)} tone={withdrawUnsafe ? "crimson" : "emerald"} sub={`Liq. price ${formatUsdPrice(afterWithdrawCollateral !== null ? liquidationPrice(afterWithdrawCollateral, mine.debt) : null)}`} />
+                <Stat label={x.collateralAfter} value={`${formatToken(afterWithdrawCollateral)} cWBNB`} />
+                <Stat label={x.ltvAfter} value={formatBps(withdrawLtv)} tone={withdrawUnsafe ? "crimson" : "emerald"} sub={`${x.liqPrice} ${formatUsdPrice(afterWithdrawCollateral !== null ? liquidationPrice(afterWithdrawCollateral, mine.debt) : null)}`} />
               </div>
             )}
             {mine && <LtvGauge ltv={withdrawLtv} />}
             {withdrawUnsafe && (
-              <Notice tone="crimson">Unsafe withdraw: it exceeds your collateral or would push LTV above 75%. The transaction succeeds, but FHE.select withdraws an encrypted 0.</Notice>
+              <Notice tone="crimson">{x.unsafeWithdraw}</Notice>
             )}
             <Button variant="primary" disabled={!ready || busy !== null || withdraw === 0n || locked} loading={busy === "withdraw"} onClick={() => run("withdraw")}>
-              Withdraw
+              {x.withdrawBtn}
             </Button>
           </div>
         </Panel>
@@ -215,11 +231,11 @@ export function RepayWithdraw() {
           <Stepper steps={stepList} />
           {result && (
             <Notice tone={result.tone}>
-              <div>{result.text}</div>
-              {result.tone === "crimson" && <FastRpcAction message={result.text} />}
+              <div>{resultText}</div>
+              {result.tone === "crimson" && <FastRpcAction rateLimited={result.error.rateLimited} />}
             </Notice>
           )}
-          {hash && <div className="text-xs text-muted">Transaction: <TxLink hash={hash} /></div>}
+          {hash && <div className="text-xs text-muted">{x.transaction} <TxLink hash={hash} /></div>}
         </div>
       </Panel>
     </div>

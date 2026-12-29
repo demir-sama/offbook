@@ -64,5 +64,5 @@ While a check is pending, the borrower's other vault actions are paused until it
 
 ## Notes
 
-- The forms inside `/app` are currently shown in English even when 中文 is selected.
+- The whole `/app` workspace, including the faucet bar, dashboard, forms, validation, transaction results and error messages, follows the EN / 中文 switch.
 - Everything uses testnet tokens with no real value.

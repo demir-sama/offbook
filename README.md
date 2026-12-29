@@ -521,7 +521,6 @@ offbook/
 - **Testnet only.** Runs on BNB Smart Chain Testnet with test tokens. The demo oracle is permissionless so anyone can simulate price moves; it is not suitable for mainnet.
 - **A liquidator does not repay the debt.** On liquidation the borrower's collateral goes to the settler and the debt is written off against vault liquidity.
 - **A liquidation check temporarily locks the position.** `checkLiquidation` is permissionless, and while a check is pending the borrower's deposit, borrow, repay and withdraw calls revert until the check is settled. There is no timeout in the current contract.
-- **The app forms inside `/app` are English-only.** The 中文 switch translates the surrounding pages and navigation, but the vault form labels stay in English.
 - **Rate limiting uses an in-memory fallback.** Upstash Redis is supported but not configured on the live deployment, so limits are per server instance.
 - **The Skill Agent is rule-based.** It matches questions against a built-in knowledge base. An optional LLM rephrasing step exists in the code but is only used when an AI API key is configured.
 - **Roadmap markets are not live.** Only cWBNB / cUSDCMock exists onchain.
@@ -532,7 +531,6 @@ offbook/
 - Replace the demo oracle with a Chainlink or Pyth BNB/USD adapter behind `IPriceOracle`.
 - Use a real confidential WBNB wrapper instead of open-mint test cWBNB.
 - Require liquidators to repay debt, add a liquidation incentive, and add a timeout so an unsettled check cannot lock a position indefinitely.
-- Translate the `/app` forms into 中文.
 - More confidential markets (shown as roadmap on the Markets page).
 - External audit, fuzzing and invariant testing before any mainnet deployment.
 

@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import { useId } from "react";
 import { APPLE_EASE, APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { useTheme } from "./ThemeProvider";
+import { useLanguage } from "./LanguageProvider";
+import { APP_I18N } from "@/lib/app-i18n";
 import { useSound } from "./SoundProvider";
 
 const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -82,6 +84,7 @@ function SunMoonMorph({ isLight, reduce }: { isLight: boolean; reduce: boolean }
 
 export function ThemeSwitch() {
   const { theme, toggle } = useTheme();
+  const { lang } = useLanguage();
   const sound = useSound();
   const isLight = theme === "light";
   const reduce = usePrefersReducedMotion();
@@ -91,8 +94,8 @@ export function ThemeSwitch() {
       type="button"
       role="switch"
       aria-checked={isLight}
-      aria-label="Toggle light and dark mode"
-      title={isLight ? "Switch to dark mode" : "Switch to light mode"}
+      aria-label={APP_I18N[lang].a11y.toggleTheme}
+      title={isLight ? APP_I18N[lang].a11y.toDark : APP_I18N[lang].a11y.toLight}
       data-sound="custom"
       onClick={(e) => {
         sound.playToggle(!isLight);

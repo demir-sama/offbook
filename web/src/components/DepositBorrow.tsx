@@ -10,7 +10,9 @@ import { addresses, BSC_TESTNET_CHAIN_ID } from "@/lib/deployments";
 import { offBookVaultAbi } from "@/lib/abi/OffBookVault";
 import { MAX_LTV_BPS } from "@/lib/constants";
 import { formatBps, formatToken, formatUsdPrice, liquidationPrice, ltvBps, maxBorrow, parseTokenAmount } from "@/lib/math";
-import { describeError } from "@/lib/errors";
+import { classifyError, formatClassifiedError, type ClassifiedError } from "@/lib/errors";
+import { APP_I18N } from "@/lib/app-i18n";
+import { useLanguage } from "./LanguageProvider";
 import { playTxError } from "@/lib/sound";
 import { Button, Field, LtvGauge, Notice, Panel, Stat, Stepper, TxLink, type Step } from "./ui";
 import { FastRpcAction } from "./FastRpcButton";
@@ -33,7 +35,21 @@ export function DepositBorrow() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [hashes, setHashes] = useState<{ label: string; hash: Hex }[]>([]);
-  const [result, setResult] = useState<{ tone: "emerald" | "amber" | "crimson"; text: string } | null>(null);
+  const { lang } = useLanguage();
+  const x = APP_I18N[lang].deposit;
+  const c = APP_I18N[lang].common;
+  const [result, setResult] = useState<
+    | { tone: "emerald" | "amber"; key: "borrowNoIncrease" | "borrowCapped" | "borrowOk" | "borrowUnverifiedOver" | "borrowUnverified" | "depositConfirmed"; delta?: string }
+    | { tone: "crimson"; error: ClassifiedError }
+    | null
+  >(null);
+  const resultText = !result
+    ? ""
+    : result.tone === "crimson"
+      ? formatClassifiedError(result.error, lang)
+      : result.key === "borrowCapped" || result.key === "borrowOk"
+        ? x[result.key](result.delta ?? "")
+        : x[result.key];
 
   const mine = session && address && session.owner.toLowerCase() === address.toLowerCase() ? session : null;
   const deposit = parseTokenAmount(depositStr) ?? 0n;
@@ -78,7 +94,7 @@ export function DepositBorrow() {
           { address: addresses.vault, abi: offBookVaultAbi, functionName: "deposit", args: [enc.handle, enc.proof], label: `Deposit ${formatToken(deposit)} cWBNB` },
           (s) => setSteps(s === "wallet" ? ["done", "active", "idle"] : ["done", "done", "active"]),
         );
-        out.push({ label: "Deposit", hash });
+        out.push({ label: "deposit", hash });
         setSteps(["done", "done", "done"]);
       }
 
@@ -96,7 +112,7 @@ export function DepositBorrow() {
           { address: addresses.vault, abi: offBookVaultAbi, functionName: "borrow", args: [enc.handle, enc.proof], label: `Borrow ${formatToken(borrow)} cUSDCMock` },
           (s) => setSteps(s === "wallet" ? ["done", "active", "idle"] : ["done", "done", "active"]),
         );
-        out.push({ label: "Borrow", hash });
+        out.push({ label: "borrow", hash });
         setSteps(["done", "done", "done"]);
 
         const fresh = await data.refetch();
@@ -109,35 +125,24 @@ export function DepositBorrow() {
         if (before && after) {
           const delta = after.debt - before.debt;
           if (delta === 0n) {
-            setResult({
-              tone: "amber",
-              text: "Borrow confirmed, but your decrypted debt did not increase. The branchless FHE.select 75% max-LTV guard executed a 0 no-op (or the vault had no cUSDCMock liquidity). The transaction did not revert, so no LTV information leaked onchain.",
-            });
+            setResult({ tone: "amber", key: "borrowNoIncrease" });
           } else if (delta < borrow) {
-            setResult({
-              tone: "amber",
-              text: `Borrow confirmed. Debt increased by ${formatToken(delta)} cUSDCMock, less than requested — payout was capped by available vault liquidity.`,
-            });
+            setResult({ tone: "amber", key: "borrowCapped", delta: formatToken(delta) });
           } else {
-            setResult({ tone: "emerald", text: `Borrow confirmed. Debt increased by ${formatToken(delta)} cUSDCMock.` });
+            setResult({ tone: "emerald", key: "borrowOk", delta: formatToken(delta) });
           }
         } else {
-          setResult({
-            tone: overLimit ? "amber" : "emerald",
-            text: overLimit
-              ? "Borrow confirmed. Your preview showed LTV above 75%, so the branchless guard likely executed a 0 no-op. Decrypt your position to verify your debt."
-              : "Borrow confirmed. Decrypt your position to see the updated debt.",
-          });
+          setResult({ tone: overLimit ? "amber" : "emerald", key: overLimit ? "borrowUnverifiedOver" : "borrowUnverified" });
         }
       } else if (out.length > 0) {
-        setResult({ tone: "emerald", text: "Deposit confirmed on BSC Testnet." });
+        setResult({ tone: "emerald", key: "depositConfirmed" });
         await data.refetch();
       }
     } catch (e) {
       // Covers failures before the wallet tx (e.g. encryption / signature); deduped if the writer already played it.
       playTxError();
       setSteps((s) => s.map((x) => (x === "active" ? "error" : x)) as [StepState, StepState, StepState]);
-      setResult({ tone: "crimson", text: describeError(e) });
+      setResult({ tone: "crimson", error: classifyError(e) });
     } finally {
       setHashes(out);
       setBusy(false);
@@ -145,9 +150,9 @@ export function DepositBorrow() {
   }
 
   const stepList: Step[] = [
-    { label: "Encrypt input", state: steps[0] },
-    { label: "Submit tx", state: steps[1] },
-    { label: "Confirmed on BSC Testnet", state: steps[2] },
+    { label: c.encryptInput, state: steps[0] },
+    { label: c.submitTx, state: steps[1] },
+    { label: c.confirmedOnBsc, state: steps[2] },
   ];
 
   const invalidDeposit = depositStr.trim() !== "" && parseTokenAmount(depositStr) === null;
@@ -155,52 +160,50 @@ export function DepositBorrow() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-      <Panel eyebrow="F1" title="Deposit cWBNB & borrow cUSDCMock">
+      <Panel eyebrow="F1" title={x.title}>
         <div className="space-y-4">
-          <Field label="Deposit amount" suffix="cWBNB" placeholder="0.00" value={depositStr} onChange={(e) => setDepositStr(e.target.value)} hint={mine ? `Wallet: ${formatToken(mine.cwbnbBalance)}` : undefined} />
-          <Field label="Borrow amount" suffix="cUSDCMock" placeholder="0.00" value={borrowStr} onChange={(e) => setBorrowStr(e.target.value)} hint={available !== null ? `Max at 75%: ${formatToken(available)}` : undefined} />
-          {(invalidDeposit || invalidBorrow) && <Notice tone="crimson">Enter a valid amount with up to 6 decimals (max uint64).</Notice>}
-          {!mine && <Notice>Decrypt your position on the dashboard to include existing collateral and debt in the preview. Without it, the preview assumes a fresh position.</Notice>}
-          {!operatorsOk && ready && <Notice tone="amber">Approve the vault as operator on cWBNB (and cUSDCMock) in the faucet bar, otherwise the vault pulls an encrypted zero.</Notice>}
-          {d?.pending && <Notice tone="amber">A liquidation check is pending for your position; position changes are locked until it settles.</Notice>}
+          <Field label={x.depositAmount} suffix="cWBNB" placeholder="0.00" value={depositStr} onChange={(e) => setDepositStr(e.target.value)} hint={mine ? `${x.walletHint} ${formatToken(mine.cwbnbBalance)}` : undefined} />
+          <Field label={x.borrowAmount} suffix="cUSDCMock" placeholder="0.00" value={borrowStr} onChange={(e) => setBorrowStr(e.target.value)} hint={available !== null ? `${x.maxHint} ${formatToken(available)}` : undefined} />
+          {(invalidDeposit || invalidBorrow) && <Notice tone="crimson">{c.invalidAmount}</Notice>}
+          {!mine && <Notice>{x.decryptHint}</Notice>}
+          {!operatorsOk && ready && <Notice tone="amber">{x.operatorHint}</Notice>}
+          {d?.pending && <Notice tone="amber">{x.pendingHint}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={!ready || busy || deposit === 0n || !!d?.pending} loading={busy} onClick={() => submit(deposit > 0n && borrow > 0n ? "both" : "deposit")}>
-              {deposit > 0n && borrow > 0n ? "Deposit & Borrow" : "Deposit"}
+              {deposit > 0n && borrow > 0n ? x.depositAndBorrow : x.deposit}
             </Button>
-            <Button disabled={!ready || busy || borrow === 0n || !!d?.pending} onClick={() => submit("borrow")}>Borrow only</Button>
+            <Button disabled={!ready || busy || borrow === 0n || !!d?.pending} onClick={() => submit("borrow")}>{x.borrowOnly}</Button>
           </div>
           <Stepper steps={stepList} />
           {result && (
             <Notice tone={result.tone}>
-              <div>{result.text}</div>
-              {result.tone === "crimson" && <FastRpcAction message={result.text} />}
+              <div>{resultText}</div>
+              {result.tone === "crimson" && <FastRpcAction rateLimited={result.error.rateLimited} />}
             </Notice>
           )}
           {hashes.length > 0 && (
             <div className="flex flex-wrap gap-3 text-xs">
               {hashes.map((h) => (
-                <span key={h.hash} className="text-muted">{h.label}: <TxLink hash={h.hash} /></span>
+                <span key={h.hash} className="text-muted">{h.label === "deposit" ? x.labelDeposit : x.labelBorrow}: <TxLink hash={h.hash} /></span>
               ))}
             </div>
           )}
         </div>
       </Panel>
 
-      <Panel eyebrow="Local preview" title="Before encrypting (computed in your browser)">
+      <Panel eyebrow={x.previewEyebrow} title={x.previewTitle}>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Projected collateral" value={`${formatToken(projCollateral)} cWBNB`} />
-            <Stat label="Projected debt" value={`${formatToken(projDebt)} cUSDCMock`} />
-            <Stat label="Projected LTV" value={formatBps(projLtv)} tone={overLimit ? "crimson" : "emerald"} />
-            <Stat label="Projected liq. price" value={projDebt === 0n ? "No debt" : formatUsdPrice(projLiq)} sub={`Oracle ${formatUsdPrice(price)}`} />
+            <Stat label={x.projCollateral} value={`${formatToken(projCollateral)} cWBNB`} />
+            <Stat label={x.projDebt} value={`${formatToken(projDebt)} cUSDCMock`} />
+            <Stat label={x.projLtv} value={formatBps(projLtv)} tone={overLimit ? "crimson" : "emerald"} />
+            <Stat label={x.projLiq} value={projDebt === 0n ? c.noDebt : formatUsdPrice(projLiq)} sub={`${APP_I18N[lang].dash.oracle} ${formatUsdPrice(price)}`} />
           </div>
           <LtvGauge ltv={projLtv} />
           {overLimit ? (
-            <Notice tone="crimson">
-              Projected LTV exceeds the 75% max. The transaction will still succeed, but the branchless FHE.select guard borrows an encrypted 0 — your debt stays unchanged and nothing about your LTV is revealed.
-            </Notice>
+            <Notice tone="crimson">{x.overLimit}</Notice>
           ) : (
-            <Notice>Preview uses plaintext values held only in your browser. Amounts are encrypted client-side with the Zama SDK before they are sent.</Notice>
+            <Notice>{x.previewNote}</Notice>
           )}
         </div>
       </Panel>

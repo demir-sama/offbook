@@ -6,7 +6,7 @@ import type { Address, Hex } from "viem";
 import { addresses, BSC_TESTNET_CHAIN_ID } from "./deployments";
 import { ZERO_HANDLE } from "./constants";
 import { clearZamaSession, getZamaSdk, isZeroHandle, toBigint } from "./zama";
-import { describeError, isUserRejection } from "./errors";
+import { isUserRejection } from "./errors";
 import { playTxError, playTxSuccess } from "./sound";
 
 export type DecryptedPosition = {
@@ -32,7 +32,10 @@ type Handles = {
 type Ctx = {
   session: DecryptedPosition | null;
   phase: DecryptPhase;
-  error: string | null;
+  /** Raw decryption error; format with describeError / describeErrorLocalized at render time. */
+  error: unknown;
+  /** True when the user rejected the EIP-712 permit in the wallet. */
+  errorRejected: boolean;
   decrypt: (handles: Handles) => Promise<DecryptedPosition | null>;
   clearSession: () => Promise<void>;
   /** Decrypt without touching UI phase; used for post-tx comparisons. Returns null if it fails. */
@@ -49,7 +52,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { data: walletClient } = useWalletClient();
   const [session, setSession] = useState<DecryptedPosition | null>(null);
   const [phase, setPhase] = useState<DecryptPhase>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [errorRejected, setErrorRejected] = useState(false);
   const ownerRef = useRef<string | undefined>(undefined);
 
   // Drop the in-memory session when the wallet account changes.
@@ -59,6 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(null);
       setPhase("idle");
       setError(null);
+      setErrorRejected(false);
     }
     ownerRef.current = key;
   }, [address]);
@@ -68,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!address || !publicClient || !walletClient) throw new Error("Connect your wallet first");
       if (track) {
         setError(null);
+        setErrorRejected(false);
         setPhase("permit");
       }
       const sdk = await getZamaSdk(publicClient, walletClient);
@@ -120,10 +126,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         playTxError();
         if (isUserRejection(e)) {
           setPhase("rejected");
-          setError("EIP-712 signature rejected. Your position stays encrypted; nothing was revealed.");
+          setErrorRejected(true);
+          setError(e);
         } else {
           setPhase("error");
-          setError(describeError(e));
+          setErrorRejected(false);
+          setError(e);
         }
         return null;
       }
@@ -148,12 +156,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setPhase("idle");
     setError(null);
+    setErrorRejected(false);
     await clearZamaSession();
   }, []);
 
   const value = useMemo(
-    () => ({ session, phase, error, decrypt, clearSession, readFresh }),
-    [session, phase, error, decrypt, clearSession, readFresh],
+    () => ({ session, phase, error, errorRejected, decrypt, clearSession, readFresh }),
+    [session, phase, error, errorRejected, decrypt, clearSession, readFresh],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -6,6 +6,8 @@ import { motion } from "motion/react";
 import { APPLE_LARGE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { txUrl, addressUrl } from "@/lib/deployments";
 import { shortHex, shortAddress } from "@/lib/math";
+import { APP_I18N } from "@/lib/app-i18n";
+import { useLanguage } from "./LanguageProvider";
 
 export function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -286,6 +288,8 @@ export function Scramble({ text, className }: { text: string; className?: string
 
 /** Radial LTV arc. Scale 0–100%, markers at 75% max borrow and 80% liquidation. */
 export function LtvGauge({ ltv }: { ltv: number | null }) {
+  const { lang } = useLanguage();
+  const g = APP_I18N[lang].gauge;
   const pct = ltv === null ? 0 : Math.max(0, Math.min(100, ltv));
   const color = ltv === null ? "var(--faint)" : ltv > 80 ? "var(--crimson)" : ltv > 75 ? "var(--amber)" : "var(--emerald)";
   const R = 78;
@@ -305,7 +309,7 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
   return (
     <div className="glass-inset rounded-2xl px-4 pb-3.5 pt-4">
       <div className="relative mx-auto w-full max-w-[260px]">
-        <svg viewBox="0 0 200 112" className="w-full" role="img" aria-label={ltv === null ? "LTV hidden" : "LTV " + pct.toFixed(1) + "%"}>
+        <svg viewBox="0 0 200 112" className="w-full" role="img" aria-label={ltv === null ? g.hiddenAria : "LTV " + pct.toFixed(1) + "%"}>
           <path d="M22 96 A78 78 0 0 1 178 96" fill="none" stroke="var(--gauge-track)" strokeWidth="10" strokeLinecap="round" />
           <motion.path
             d="M22 96 A78 78 0 0 1 178 96"
@@ -331,8 +335,8 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
         </div>
       </div>
       <div className="num mt-1.5 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-        <span className="text-amber"><span className="mr-1.5 inline-block h-2.5 w-0.5 bg-amber align-middle" />75% max borrow</span>
-        <span className="text-crimson"><span className="mr-1.5 inline-block h-2.5 w-0.5 bg-crimson align-middle" />80% liquidation</span>
+        <span className="text-amber"><span className="mr-1.5 inline-block h-2.5 w-0.5 bg-amber align-middle" />{g.maxBorrow}</span>
+        <span className="text-crimson"><span className="mr-1.5 inline-block h-2.5 w-0.5 bg-crimson align-middle" />{g.liquidation}</span>
       </div>
     </div>
   );

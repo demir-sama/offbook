@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { APPLE_SPRING, APPLE_TAP_SPRING } from "@/lib/motion";
 import { useLanguage } from "./LanguageProvider";
+import { APP_I18N } from "@/lib/app-i18n";
 import { useSound } from "./SoundProvider";
 import { cx } from "./ui";
 
@@ -19,7 +20,7 @@ export function LanguageSwitch({
   return (
     <div
       role="group"
-      aria-label="Language switcher"
+      aria-label={APP_I18N[lang].a11y.languageSwitcher}
       className={cx(
         "glass-pill-track inline-flex min-h-[38px] items-center rounded-full border border-line p-0.5",
         className,

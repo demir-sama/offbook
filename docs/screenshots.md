@@ -12,7 +12,7 @@ Also in [`assets/`](assets): `banner-dark.png`, `banner-light.png` (README banne
 | [`app-disconnected.png`](assets/screens/app-disconnected.png) | App before connecting a wallet | <img src="assets/screens/app-disconnected.png" width="240"> |
 | [`app-light.png`](assets/screens/app-light.png) | App in light mode | <img src="assets/screens/app-light.png" width="240"> |
 | [`app-zh-light.png`](assets/screens/app-zh-light.png) | App in 中文 and light mode | <img src="assets/screens/app-zh-light.png" width="240"> |
-| [`app-zh.png`](assets/screens/app-zh.png) | App in 中文 (forms remain English) | <img src="assets/screens/app-zh.png" width="240"> |
+| [`app-zh.png`](assets/screens/app-zh.png) | App in 中文 | <img src="assets/screens/app-zh.png" width="240"> |
 | [`docs-full.png`](assets/screens/docs-full.png) | Docs, full page | <img src="assets/screens/docs-full.png" width="240"> |
 | [`docs.png`](assets/screens/docs.png) | Docs page | <img src="assets/screens/docs.png" width="240"> |
 | [`home-assistant.png`](assets/screens/home-assistant.png) | Skill Agent answering a question | <img src="assets/screens/home-assistant.png" width="240"> |

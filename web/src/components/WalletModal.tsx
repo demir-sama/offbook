@@ -19,6 +19,8 @@ import { Check, Copy, ExternalLink, Smartphone, Wallet, X } from "lucide-react";
 import { walletConnectEnabled } from "@/lib/wagmi";
 import { APPLE_DRAG_SPRING, APPLE_EASE, APPLE_SPRING, APPLE_TAP_SPRING, usePrefersReducedMotion } from "@/lib/motion";
 import { Button, cx } from "./ui";
+import { useLanguage } from "./LanguageProvider";
+import { APP_I18N } from "@/lib/app-i18n";
 
 type OriginPoint = { dx: number; dy: number } | null;
 
@@ -212,7 +214,9 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
   const reduce = usePrefersReducedMotion();
   const connectors = useConnectors();
   const { connectAsync, isPending } = useConnect();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ key: "cancelled" | "connectionFailed" | "copyFailed" } | { text: string } | null>(null);
+  const { lang } = useLanguage();
+  const w = APP_I18N[lang].wallet;
   const [copied, setCopied] = useState(false);
   const [pendingUid, setPendingUid] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -269,8 +273,8 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
       await connectAsync({ connector });
       handleClose();
     } catch (e) {
-      const msg = e instanceof Error ? e.message.split("\n")[0]! : "Connection failed";
-      setError(/rejected|denied/i.test(msg) ? "Connection request was cancelled in the wallet." : msg);
+      const msg = e instanceof Error ? e.message.split("\n")[0]! : null;
+      setError(/rejected|denied/i.test(msg ?? "") ? { key: "cancelled" } : msg === null ? { key: "connectionFailed" } : { text: msg });
     } finally {
       setPendingUid(null);
     }
@@ -282,7 +286,7 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy automatically. Copy the address from your browser bar.");
+      setError({ key: "copyFailed" });
     }
   }
 
@@ -345,7 +349,7 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
         >
           <button
             type="button"
-            aria-label="Close wallet chooser"
+            aria-label={w.closeChooser}
             className="absolute inset-0 bg-black/55 backdrop-blur-md"
             onClick={handleClose}
           />
@@ -369,20 +373,20 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
 
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">Connect a wallet</div>
+                <div className="num text-xs font-semibold uppercase tracking-[0.16em] text-emerald">{w.eyebrow}</div>
                 <h2 id="wallet-modal-title" className="display mt-1 text-2xl font-semibold tracking-tight text-fg">
-                  Choose how to connect
+                  {w.heading}
                 </h2>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
                   {mobile
-                    ? "On a phone, open OffBook inside your wallet's built-in browser to connect."
-                    : "Pick an installed wallet, or continue with Coinbase Wallet."}
+                    ? w.mobileHint
+                    : w.desktopHint}
                 </p>
               </div>
               <motion.button
                 type="button"
                 onClick={handleClose}
-                aria-label="Close"
+                aria-label={w.close}
                 whileTap={{ scale: 0.94 }}
                 transition={APPLE_TAP_SPRING}
                 className="glass-btn-secondary inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border text-muted hover:text-fg"
@@ -396,8 +400,8 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
                 <Row
                   icon={<WalletIcon connector={metaMaskConnector} fallback={<LetterBadge letter="M" className="bg-[#f6851b]/20 text-[#f6851b]" />} />}
                   title="MetaMask"
-                  subtitle="Connect with the MetaMask extension or in-app browser"
-                  badge="Detected"
+                  subtitle={w.metamaskSubtitle}
+                  badge={w.detected}
                   busy={pendingUid === metaMaskConnector.uid && isPending}
                   disabled={isPending}
                   onClick={() => doConnect(metaMaskConnector)}
@@ -406,8 +410,8 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
                 <Row
                   icon={<LetterBadge letter="M" className="bg-[#f6851b]/20 text-[#f6851b]" />}
                   title="MetaMask"
-                  subtitle="Opens directly in MetaMask Mobile"
-                  badge="Mobile"
+                  subtitle={w.metamaskMobileSubtitle}
+                  badge={w.mobile}
                   href={metaMaskDeepLink}
                 />
               )}
@@ -417,8 +421,8 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
                   key={c.uid}
                   icon={<WalletIcon connector={c} fallback={<Wallet className="h-5 w-5 text-fg" />} />}
                   title={c.name}
-                  subtitle="Detected in this browser"
-                  badge="Detected"
+                  subtitle={w.detectedInBrowser}
+                  badge={w.detected}
                   busy={pendingUid === c.uid && isPending}
                   disabled={isPending}
                   onClick={() => doConnect(c)}
@@ -428,9 +432,9 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
               {showGenericInjected && genericInjected && (
                 <Row
                   icon={<Wallet className="h-5 w-5 text-fg" />}
-                  title="Browser Wallet"
-                  subtitle="Connect with the wallet injected in this browser"
-                  badge="Detected"
+                  title={w.browserWallet}
+                  subtitle={w.browserWalletSubtitle}
+                  badge={w.detected}
                   busy={pendingUid === genericInjected.uid && isPending}
                   disabled={isPending}
                   onClick={() => doConnect(genericInjected)}
@@ -441,7 +445,7 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
                 <Row
                   icon={<WalletIcon connector={coinbase.icon ? coinbase : undefined} fallback={<LetterBadge letter="C" className="bg-[#0052ff]/20 text-[#3b82f6]" />} />}
                   title="Coinbase Wallet"
-                  subtitle="Works on mobile and desktop"
+                  subtitle={w.coinbaseSubtitle}
                   busy={pendingUid === coinbase.uid && isPending}
                   disabled={isPending}
                   onClick={() => doConnect(coinbase)}
@@ -451,8 +455,8 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
               <Row
                 icon={<LetterBadge letter="T" className="bg-[#3375bb]/20 text-[#4b9fff]" />}
                 title="Trust Wallet"
-                subtitle="Opens directly in the Trust Wallet app"
-                badge="Mobile"
+                subtitle={w.trustSubtitle}
+                badge={w.mobile}
                 href={trustDeepLink}
               />
 
@@ -460,7 +464,7 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
                 <Row
                   icon={<Smartphone className="h-5 w-5 text-sky" />}
                   title="WalletConnect"
-                  subtitle="Scan a QR code or pick any mobile wallet"
+                  subtitle={w.walletConnectSubtitle}
                   busy={pendingUid === wc.uid && isPending}
                   disabled={isPending}
                   onClick={() => doConnect(wc)}
@@ -470,23 +474,23 @@ function WalletModal({ open, origin, onClose }: { open: boolean; origin: OriginP
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-fg">Using another wallet app?</div>
+                <div className="text-sm font-medium text-fg">{w.anotherWallet}</div>
                 <div className="num truncate text-xs text-muted">{hostPath}</div>
               </div>
               <Button size="sm" variant="secondary" onClick={copyUrl}>
                 {copied ? <Check className="h-4 w-4 text-emerald" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Copied" : "Copy dApp URL"}
+                {copied ? w.copied : w.copyUrl}
               </Button>
             </div>
 
             {error && (
               <p role="alert" className="mt-3 rounded-xl border border-crimson/30 bg-crimson/10 px-3 py-2 text-sm text-crimson">
-                {error}
+                {"key" in error ? w[error.key] : error.text}
               </p>
             )}
 
             <p className="mt-4 text-xs leading-relaxed text-faint">
-              OffBook never takes custody of your funds. Your wallet only signs encrypted transactions on BNB Smart Chain Testnet.
+              {w.custodyNote}
             </p>
           </motion.div>
         </motion.div>
