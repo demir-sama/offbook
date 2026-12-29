@@ -521,7 +521,7 @@ void describe('OffBook Day 2-3', async function () {
       const reqId = await vault.read.pendingRequestId([alice.account.address]);
       const flagHandle = await vault.read.pendingLiquidationFlag([alice.account.address]);
       // Oracle crashes AFTER check was requested, before settlement
-      await oracle.write.dropPriceBps([2500n], { account: keeper.account });
+      await oracle.write.dropPriceBps([2500], { account: keeper.account });
       const res = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flagHandle });
       await vault.write.settleLiquidation(
         [alice.account.address, reqId, false, res.checkSignaturesArgs.decryptionProof],
