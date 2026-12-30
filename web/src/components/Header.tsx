@@ -131,7 +131,7 @@ export function Header() {
             style={{ transformOrigin: "top right" }}
             className="absolute right-0 top-full z-50 mt-2 w-64"
           >
-            <div className="glass overflow-hidden rounded-2xl border border-line-strong p-2 shadow-2xl">
+            <div className="glass overflow-hidden rounded-2xl border border-line-strong bg-bg/95 p-2 shadow-2xl backdrop-blur-2xl">
             <div className="rounded-xl bg-panel/70 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2 text-[11px] text-faint">
                 <span>{t.accountMenu.connectedAs}</span>
@@ -211,7 +211,7 @@ export function Header() {
     <>
       <header
         className={cx(
-          "sticky top-0 z-30 px-3 transition-[padding] duration-300 ease-[var(--apple-ease)] sm:px-6",
+          "sticky top-0 z-40 px-3 transition-[padding] duration-300 ease-[var(--apple-ease)] sm:px-6",
           scrolled ? "pt-2" : "pt-3",
         )}
       >

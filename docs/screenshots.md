@@ -14,6 +14,7 @@ Also in [`assets/`](assets): `banner-dark.png`, `banner-light.png` (README banne
 | [`app-zh-light.png`](assets/screens/app-zh-light.png) | App in 中文 and light mode | <img src="assets/screens/app-zh-light.png" width="240"> |
 | [`app-zh.png`](assets/screens/app-zh.png) | App in 中文 | <img src="assets/screens/app-zh.png" width="240"> |
 | [`docs-full.png`](assets/screens/docs-full.png) | Docs, full page | <img src="assets/screens/docs-full.png" width="240"> |
+| [`dashboard.png`](assets/screens/dashboard.png) | Personal Dashboard (connected, decrypted position + protocol telemetry) | <img src="assets/screens/dashboard.png" width="240"> |
 | [`docs.png`](assets/screens/docs.png) | Docs page | <img src="assets/screens/docs.png" width="240"> |
 | [`home-assistant.png`](assets/screens/home-assistant.png) | Skill Agent answering a question | <img src="assets/screens/home-assistant.png" width="240"> |
 | [`home-crash-simulator.png`](assets/screens/home-crash-simulator.png) | Blind liquidation crash simulator | <img src="assets/screens/home-crash-simulator.png" width="240"> |
@@ -50,6 +51,7 @@ Also in [`assets/`](assets): `banner-dark.png`, `banner-light.png` (README banne
 | [`mobile-analytics.png`](assets/screens/mobile-analytics.png) | Mobile analytics | <img src="assets/screens/mobile-analytics.png" width="120"> |
 | [`mobile-app-connected.png`](assets/screens/mobile-app-connected.png) | Mobile app connected | <img src="assets/screens/mobile-app-connected.png" width="120"> |
 | [`mobile-app.png`](assets/screens/mobile-app.png) | Mobile app | <img src="assets/screens/mobile-app.png" width="120"> |
+| [`mobile-dashboard.png`](assets/screens/mobile-dashboard.png) | Mobile personal dashboard | <img src="assets/screens/mobile-dashboard.png" width="120"> |
 | [`mobile-docs.png`](assets/screens/mobile-docs.png) | Mobile docs | <img src="assets/screens/mobile-docs.png" width="120"> |
 | [`mobile-home.png`](assets/screens/mobile-home.png) | Mobile homepage | <img src="assets/screens/mobile-home.png" width="120"> |
 | [`mobile-markets.png`](assets/screens/mobile-markets.png) | Mobile markets | <img src="assets/screens/mobile-markets.png" width="120"> |

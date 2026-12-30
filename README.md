@@ -33,9 +33,9 @@ BNB Chain Privacy Hackathon · Zama **Confidential Onchain Finance** track · Bu
 
 ## See it running
 
-<img alt="Animated preview of the OffBook crash simulator, analytics and markets pages" src="docs/assets/preview.gif" width="100%">
+<img alt="Animated preview of the OffBook 3D split-ledger hero and personal dashboard" src="docs/assets/preview.gif" width="100%">
 
-<sub>Recorded from the live site: the blind-liquidation crash simulator, the analytics explorer and the markets risk planner. The three source clips are also embedded on the homepage.</sub>
+<sub>Recorded from the live site: the 3D OffBook split-ledger hero with moving optical inspection lens and the dedicated Personal Dashboard (<code>/dashboard</code>).</sub>
 
 ## Contents
 
@@ -309,12 +309,12 @@ More screenshots, including full-page captures, are indexed in [docs/screenshots
 - **Branchless risk guards.** Borrow and withdraw limits use `FHE.select`, so a refused action is an encrypted-zero no-op instead of a revealing revert.
 - **Private decryption for the owner only.** EIP-712 permit decryption through the Zama relayer; the permit is kept in memory for the session only.
 - **Blind liquidation.** Anyone can request a check; only one boolean becomes publicly decryptable, and settlement verifies the KMS proof with `FHE.checkSignatures`.
-- **Split dashboard.** Side-by-side "what you see" and "what bots see", plus a second-wallet privacy test.
+- **Personal Dashboard (`/dashboard`) & Split Vault View (`/app`).** Dedicated dashboard for decrypted collateral, debt, LTV/health, available borrow capacity, liquidation price, first-loan onboarding checklist, wallet-scoped history with filters and CSV export, and live protocol telemetry — alongside the side-by-side "what you see" vs "what bots see" split view in `/app`.
 - **Testnet onboarding.** Faucet links, mint, wrap and operator approvals in one bar.
 - **Reliable wallet transactions.** Gas, gas price and nonce are pre-fetched through the failover `/api/rpc` proxy, with a one-tap "Switch Wallet to Fast RPC" option if a wallet's own RPC is rate limited.
 - **Live analytics.** Indexed vault events in Neon Postgres, charts, and a live Server-Sent Events stream.
 - **Skill Agent.** A question-and-answer guide on the homepage and in the sidebar, in English and 中文. It is a rule-based guide over a built-in knowledge base with live stats; see [docs/api.md](docs/api.md).
-- **Product polish.** Light/dark themes, English/中文, subtle interface sounds, transaction confirmation chimes, and a mobile layout tuned for phones.
+- **Product polish.** Blender-rendered 3D split-ledger hero with 60fps canvas optical lens (respects `prefers-reduced-motion`), full English and Simplified Chinese (`中文`) across the homepage, dashboard and every `/app` vault form and error message, light/dark themes, Wallet Account Menu, global `Cmd+K` / `Ctrl+K` Command Palette, live transaction toasts, subtle tactile Web Audio sounds with mobile recovery, and balanced mobile layouts.
 - **Markets & risk planner.** Plan a loan and simulate price drops. Only the cWBNB / cUSDCMock market is live; the other listed markets are roadmap items.
 
 ## Architecture
@@ -447,7 +447,7 @@ Reference with parameters and examples: [docs/api.md](docs/api.md).
 | Suite | Result | Command |
 | --- | --- | --- |
 | Hardhat FHEVM contract tests | **35 / 35 passing** | `cd contracts && npx hardhat test` |
-| Web math regression tests (LTV scaling, decimal parsing) | **18 / 18 passing** | `cd web && npx tsx scripts/unit-tests.mjs` |
+| Web unit & regression tests (math, error i18n, EN/中文 parity, Zama helpers, mobile audio recovery) | **13 suites passing** | `cd web && npx tsx scripts/unit-tests.mjs` |
 | Wallet-connected end-to-end run on live BSC Testnet | **23 / 23 steps passing** | `cd web && node scripts/e2e-wallet.mjs` |
 | Typecheck and lint | passing | `cd web && npm run typecheck && npm run lint` |
 
@@ -470,6 +470,15 @@ These are the project's own tests, run in CI. OffBook has **not** been independe
 | Oracle −25% ($600 → $450) | [0x52671a9e…95c2](https://testnet.bscscan.com/tx/0x52671a9e1a2777d2a069c950b78180f0e2485af688d5deb773e862b122e395c2) |
 | Unhealthy blind check → settle (true, liquidated) | [0x68efade3…9b0e2e](https://testnet.bscscan.com/tx/0x68efade3c9fdd41c97b36cdef8a2e99b352bcca53bff3c2149d22d4e94e09e2e) → [0x37c47ed7…3520f](https://testnet.bscscan.com/tx/0x37c47ed7d9dc43646fe8b21569e6cd5f6110352e8c66f1c57b4429c85a7a3afa) |
 | Oracle reset to $600 | [0x1741f685…6a67](https://testnet.bscscan.com/tx/0x1741f685428bd382406a8a214a28c62f28265aa76c438aad3dad47fd5de06a67) |
+
+### Live Simplified Chinese loan cycle & `/dashboard` verification (BSC Testnet, 30 Dec 2026)
+
+| Step | BscScan |
+| --- | --- |
+| Mint 10 cWBNB (中文) | [0xfab60d7b…6028](https://testnet.bscscan.com/tx/0xfab60d7be62aa92edee7befc3742243693cb7440a8c526b22a42d3e8b2036028) |
+| Approve vault operators (中文) | [0xd8d838ee…53f7a](https://testnet.bscscan.com/tx/0xd8d838eede605850bc0417811547126892153069764ed3c14f4b648dd4e53f7a) · [0x70514ced…aaaa](https://testnet.bscscan.com/tx/0x70514cedd12d22c013d0ed77711cca5b5301109c0b96f130a9b56a2168f7aaaa) |
+| Deposit 2 cWBNB + Borrow 600 cUSDCMock (50% LTV, 中文) | [0x2088ef0c…6675](https://testnet.bscscan.com/tx/0x2088ef0cba4d3bd9dcde0406493078b22b0aa642877b34e768a4adac102c6675) · [0x628ee5a0…7d78](https://testnet.bscscan.com/tx/0x628ee5a0690f9b8bf3302c3bbb049d430950b9e2b40cf7c5c39773d832d67d78) |
+| Repay 600 cUSDCMock (中文) | [0xa07a0d74…901c](https://testnet.bscscan.com/tx/0xa07a0d7435fe7a2442d9d7ed6b32f10f4115d782ce31303591fdc371f7fa901c) |
 
 More detail: [docs/testing.md](docs/testing.md).
 
@@ -507,7 +516,7 @@ offbook/
 │   ├── scripts/                deploy, smoke and privacy scripts for BSC Testnet
 │   └── deployments/            live addresses, ABIs and smoke-test log
 ├── web/                        Next.js 16 app
-│   ├── src/app/                pages: / /app /markets /analytics /docs /security /about
+│   ├── src/app/                pages: / /dashboard /app /markets /analytics /docs /security /about
 │   ├── src/app/api/            backend routes
 │   ├── src/components/         UI components
 │   ├── src/lib/                contracts, Zama SDK, math, i18n, server helpers
