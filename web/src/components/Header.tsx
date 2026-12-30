@@ -129,8 +129,9 @@ export function Header() {
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -4 }}
             transition={reduce ? { duration: 0.12 } : APPLE_SPRING}
             style={{ transformOrigin: "top right" }}
-            className="glass absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-line-strong p-2 shadow-2xl"
+            className="absolute right-0 top-full z-50 mt-2 w-64"
           >
+            <div className="glass overflow-hidden rounded-2xl border border-line-strong p-2 shadow-2xl">
             <div className="rounded-xl bg-panel/70 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2 text-[11px] text-faint">
                 <span>{t.accountMenu.connectedAs}</span>
@@ -198,6 +199,7 @@ export function Header() {
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{t.accountMenu.disconnect}</span>
               </button>
+            </div>
             </div>
           </motion.div>
         )}

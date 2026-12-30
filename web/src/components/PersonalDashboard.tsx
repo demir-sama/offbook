@@ -64,11 +64,17 @@ type ActivityResponse = {
 
 type StatsResponse = {
   ok: boolean;
+  totalEncryptedOps?: number;
+  uniqueBorrowers?: number;
   oracle?: { priceUsd: number | null; raw: string | null };
-  summary?: {
-    totalEvents: number;
-    uniqueBorrowers: number;
-    byType: Record<string, number>;
+  breakdown?: {
+    deposits?: number;
+    borrows?: number;
+    repays?: number;
+    withdrawals?: number;
+    liquidationChecks?: number;
+    healthyChecks?: number;
+    liquidations?: number;
   };
 };
 
@@ -221,15 +227,15 @@ export function PersonalDashboard() {
         ? "$" + statsQuery.data.oracle.priceUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         : "—";
 
-  const byType = statsQuery.data?.summary?.byType ?? {};
+  const bd = statsQuery.data?.breakdown;
   const breakdownItems = [
-    { key: "CollateralDeposited", label: translateTxLabel("Encrypted deposit", lang), count: byType.CollateralDeposited ?? 0 },
-    { key: "Borrowed", label: translateTxLabel("Encrypted borrow", lang), count: byType.Borrowed ?? 0 },
-    { key: "Repaid", label: translateTxLabel("Encrypted repay", lang), count: byType.Repaid ?? 0 },
-    { key: "CollateralWithdrawn", label: translateTxLabel("Encrypted withdraw", lang), count: byType.CollateralWithdrawn ?? 0 },
-    { key: "LiquidationCheckRequested", label: translateTxLabel("Blind liquidation check", lang), count: byType.LiquidationCheckRequested ?? 0 },
-    { key: "LiquidationCheckHealthy", label: translateTxLabel("Check settled: healthy", lang), count: byType.LiquidationCheckHealthy ?? 0 },
-    { key: "VaultLiquidated", label: translateTxLabel("Vault liquidated", lang), count: byType.VaultLiquidated ?? 0 },
+    { key: "CollateralDeposited", label: translateTxLabel("Encrypted deposit", lang), count: bd?.deposits ?? 0 },
+    { key: "Borrowed", label: translateTxLabel("Encrypted borrow", lang), count: bd?.borrows ?? 0 },
+    { key: "Repaid", label: translateTxLabel("Encrypted repay", lang), count: bd?.repays ?? 0 },
+    { key: "CollateralWithdrawn", label: translateTxLabel("Encrypted withdraw", lang), count: bd?.withdrawals ?? 0 },
+    { key: "LiquidationCheckRequested", label: translateTxLabel("Blind liquidation check", lang), count: bd?.liquidationChecks ?? 0 },
+    { key: "LiquidationCheckHealthy", label: translateTxLabel("Check settled: healthy", lang), count: bd?.healthyChecks ?? 0 },
+    { key: "VaultLiquidated", label: translateTxLabel("Vault liquidated", lang), count: bd?.liquidations ?? 0 },
   ];
   const maxBreakdown = Math.max(1, ...breakdownItems.map((b) => b.count));
 
@@ -656,19 +662,19 @@ export function PersonalDashboard() {
                     <Stat label={dCopy.statCaps} value="75% / 80%" sub="FHE.select · euint128" />
                     <Stat
                       label={dCopy.statOps}
-                      value={statsQuery.data?.summary ? statsQuery.data.summary.totalEvents.toLocaleString("en-US") : "—"}
+                      value={statsQuery.data?.totalEncryptedOps != null ? statsQuery.data.totalEncryptedOps.toLocaleString("en-US") : "—"}
                       sub="Neon Postgres"
                     />
                     <Stat
                       label={dCopy.statBorrowers}
-                      value={statsQuery.data?.summary ? statsQuery.data.summary.uniqueBorrowers.toLocaleString("en-US") : "—"}
+                      value={statsQuery.data?.uniqueBorrowers != null ? statsQuery.data.uniqueBorrowers.toLocaleString("en-US") : "—"}
                       sub="BSC Testnet · 97"
                     />
                   </div>
 
                   {statsQuery.isError && <Notice tone="amber">{dCopy.statsError}</Notice>}
 
-                  {statsQuery.data?.summary && (
+                  {bd && (
                     <div className="space-y-2.5 rounded-2xl border border-line bg-panel/50 p-3.5">
                       <div className="num text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
                         {dCopy.breakdownTitle}
