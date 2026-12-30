@@ -131,7 +131,7 @@ export function Header() {
             style={{ transformOrigin: "top right" }}
             className="absolute right-0 top-full z-50 mt-2 w-64"
           >
-            <div className="glass overflow-hidden rounded-2xl border border-line-strong bg-bg/95 p-2 shadow-2xl backdrop-blur-2xl">
+            <div className="overflow-hidden rounded-2xl border border-line-strong bg-[color-mix(in_srgb,var(--bg)_96%,var(--fg)_4%)] p-2 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)]">
             <div className="rounded-xl bg-panel/70 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2 text-[11px] text-faint">
                 <span>{t.accountMenu.connectedAs}</span>
