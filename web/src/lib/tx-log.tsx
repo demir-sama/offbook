@@ -15,6 +15,7 @@ type Ctx = {
   entries: TxLogEntry[];
   add: (e: Omit<TxLogEntry, "at" | "status"> & { status?: TxLogEntry["status"] }) => void;
   update: (hash: Hex, status: TxLogEntry["status"]) => void;
+  clear: () => void;
 };
 
 const TxLogContext = createContext<Ctx | null>(null);
@@ -28,7 +29,10 @@ export function TxLogProvider({ children }: { children: ReactNode }) {
   const update = useCallback<Ctx["update"]>((hash, status) => {
     setEntries((prev) => prev.map((p) => (p.hash === hash ? { ...p, status } : p)));
   }, []);
-  const value = useMemo(() => ({ entries, add, update }), [entries, add, update]);
+  const clear = useCallback(() => {
+    setEntries([]);
+  }, []);
+  const value = useMemo(() => ({ entries, add, update, clear }), [entries, add, update, clear]);
   return <TxLogContext.Provider value={value}>{children}</TxLogContext.Provider>;
 }
 

@@ -29,6 +29,7 @@ export function Footer() {
             </div>
             <ul className="mt-3 space-y-2.5 text-sm sm:text-[15px]">
               <li><Link href="/app" className="text-muted transition-colors hover:text-fg">{t.footer.liveVaultApp}</Link></li>
+              <li><Link href="/dashboard" className="text-muted transition-colors hover:text-fg">{t.footer.dashboard}</Link></li>
               <li><Link href="/markets" className="text-muted transition-colors hover:text-fg">{t.footer.confidentialMarkets}</Link></li>
               <li><Link href="/analytics" className="text-muted transition-colors hover:text-fg">{t.footer.liveAnalytics}</Link></li>
               <li><Link href="/docs" className="text-muted transition-colors hover:text-fg">{t.footer.documentation}</Link></li>

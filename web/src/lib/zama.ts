@@ -23,34 +23,51 @@ import type { ZamaSDK } from "@zama-fhe/sdk";
 let sdkPromise: Promise<ZamaSDK> | null = null;
 let sdkWalletKey: string | null = null;
 let currentSdk: ZamaSDK | null = null;
+let sdkInitGen = 0;
 
 /** SDK bound to the connected wallet (needed for encryption and EIP-712 user decryption). */
 export async function getZamaSdk(publicClient: PublicClient, walletClient: WalletClient): Promise<ZamaSDK> {
-  const key = `${walletClient.account?.address ?? "none"}:${walletClient.chain?.id ?? "none"}`;
+  const key = `${(walletClient.account?.address ?? "none").toLowerCase()}:${walletClient.chain?.id ?? "none"}`;
   if (sdkPromise && sdkWalletKey === key) return sdkPromise;
 
+  const gen = ++sdkInitGen;
   const previous = currentSdk;
   sdkWalletKey = key;
-  sdkPromise = (async () => {
-    const [{ ZamaSDK, memoryStorage }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([
-      import("@zama-fhe/sdk"),
-      import("@zama-fhe/sdk/viem"),
-      import("@zama-fhe/sdk/web"),
-      import("@zama-fhe/sdk/chains"),
-    ]);
-    previous?.terminate();
-    const config = createConfig({
-      chains: [bscTestnet],
-      relayers: { [bscTestnet.id]: web() },
-      publicClient,
-      walletClient,
-      storage: memoryStorage,
-      permitStorage: memoryStorage,
-    });
-    currentSdk = new ZamaSDK(config);
-    return currentSdk;
+  const pending = (async () => {
+    try {
+      const [{ ZamaSDK, memoryStorage }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([
+        import("@zama-fhe/sdk"),
+        import("@zama-fhe/sdk/viem"),
+        import("@zama-fhe/sdk/web"),
+        import("@zama-fhe/sdk/chains"),
+      ]);
+      const config = createConfig({
+        chains: [bscTestnet],
+        relayers: { [bscTestnet.id]: web() },
+        publicClient,
+        walletClient,
+        storage: memoryStorage,
+        permitStorage: memoryStorage,
+      });
+      const instance = new ZamaSDK(config);
+      if (gen !== sdkInitGen) {
+        // A newer account/chain switch superseded this init; terminate immediately.
+        instance.terminate();
+        return currentSdk ?? instance;
+      }
+      previous?.terminate();
+      currentSdk = instance;
+      return instance;
+    } catch (err) {
+      if (gen === sdkInitGen) {
+        sdkPromise = null;
+        sdkWalletKey = null;
+      }
+      throw err;
+    }
   })();
-  return sdkPromise;
+  sdkPromise = pending;
+  return pending;
 }
 
 let readOnlyPromise: Promise<ZamaSDK> | null = null;
@@ -58,22 +75,28 @@ let readOnlyPromise: Promise<ZamaSDK> | null = null;
 /** Signer-less SDK for public decryption of the liquidation boolean (works for any keeper). */
 export async function getZamaReadOnlySdk(publicClient: PublicClient): Promise<ZamaSDK> {
   if (readOnlyPromise) return readOnlyPromise;
-  readOnlyPromise = (async () => {
-    const [{ ZamaSDK, memoryStorage, createConfig }, { ViemProvider }, { web }, { bscTestnet }] = await Promise.all([
-      import("@zama-fhe/sdk"),
-      import("@zama-fhe/sdk/viem"),
-      import("@zama-fhe/sdk/web"),
-      import("@zama-fhe/sdk/chains"),
-    ]);
-    const config = createConfig({
-      chains: [bscTestnet],
-      relayers: { [bscTestnet.id]: web() },
-      provider: new ViemProvider({ publicClient }),
-      storage: memoryStorage,
-    });
-    return new ZamaSDK(config);
+  const pending = (async () => {
+    try {
+      const [{ ZamaSDK, memoryStorage, createConfig }, { ViemProvider }, { web }, { bscTestnet }] = await Promise.all([
+        import("@zama-fhe/sdk"),
+        import("@zama-fhe/sdk/viem"),
+        import("@zama-fhe/sdk/web"),
+        import("@zama-fhe/sdk/chains"),
+      ]);
+      const config = createConfig({
+        chains: [bscTestnet],
+        relayers: { [bscTestnet.id]: web() },
+        provider: new ViemProvider({ publicClient }),
+        storage: memoryStorage,
+      });
+      return new ZamaSDK(config);
+    } catch (err) {
+      readOnlyPromise = null;
+      throw err;
+    }
   })();
-  return readOnlyPromise;
+  readOnlyPromise = pending;
+  return pending;
 }
 
 /** Clear the in-memory EIP-712 permit + transport key pair for the current signer. */

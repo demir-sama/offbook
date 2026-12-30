@@ -36,9 +36,22 @@ export function getRedis(): Redis | null {
 }
 
 // Local in-memory fallback when Upstash Redis env vars are not yet configured.
+const MAX_MEM_ENTRIES = 1000;
 const memWindows = new Map<string, number[]>();
 const memCache = new Map<string, { value: unknown; expiresAt: number }>();
 const memLocks = new Map<string, number>();
+
+function pruneMap<V>(map: Map<string, V>, isExpired: (v: V) => boolean) {
+  if (map.size < MAX_MEM_ENTRIES) return;
+  for (const [k, v] of map) {
+    if (isExpired(v)) map.delete(k);
+  }
+  while (map.size >= MAX_MEM_ENTRIES) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
+  }
+}
 
 export type RateLimitResult = {
   allowed: boolean;
@@ -83,6 +96,7 @@ export async function checkRateLimit(bucket: Bucket, identifier: string): Promis
   const hits = (memWindows.get(key) ?? []).filter((t) => now - t < windowMs);
   const allowed = hits.length < cfg.max;
   if (allowed) hits.push(now);
+  pruneMap(memWindows, (arr) => arr.length === 0 || now - arr[arr.length - 1]! >= windowMs);
   memWindows.set(key, hits);
   const remaining = Math.max(0, cfg.max - hits.length);
   const reset = Math.ceil((now + windowMs) / 1000);
@@ -128,7 +142,9 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds: number):
       // Fallback below
     }
   }
-  memCache.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+  const now = Date.now();
+  pruneMap(memCache, (e) => now > e.expiresAt);
+  memCache.set(key, { value, expiresAt: now + ttlSeconds * 1000 });
 }
 
 /** Distributed mutex lock via Redis SET NX EX (with in-memory fallback). */
@@ -145,6 +161,7 @@ export async function acquireLock(key: string, ttlSeconds: number): Promise<bool
   const now = Date.now();
   const exp = memLocks.get(key);
   if (exp && exp > now) return false;
+  pruneMap(memLocks, (expAt) => expAt <= now);
   memLocks.set(key, now + ttlSeconds * 1000);
   return true;
 }

@@ -8,6 +8,7 @@ import { ZERO_HANDLE } from "./constants";
 import { clearZamaSession, getZamaSdk, isZeroHandle, toBigint } from "./zama";
 import { isUserRejection } from "./errors";
 import { playTxError, playTxSuccess } from "./sound";
+import { useTxLog } from "./tx-log";
 
 export type DecryptedPosition = {
   owner: Address;
@@ -50,34 +51,51 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { address } = useConnection();
   const publicClient = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   const { data: walletClient } = useWalletClient();
+  const txLog = useTxLog();
   const [session, setSession] = useState<DecryptedPosition | null>(null);
   const [phase, setPhase] = useState<DecryptPhase>("idle");
   const [error, setError] = useState<unknown>(null);
   const [errorRejected, setErrorRejected] = useState(false);
   const ownerRef = useRef<string | undefined>(undefined);
+  const genRef = useRef(0);
 
-  // Drop the in-memory session when the wallet account changes.
+  // Drop the in-memory session, Zama permit, and session tx log when the wallet account changes or disconnects.
   useEffect(() => {
     const key = address?.toLowerCase();
     if (ownerRef.current !== undefined && ownerRef.current !== key) {
+      genRef.current += 1;
       setSession(null);
       setPhase("idle");
       setError(null);
       setErrorRejected(false);
+      txLog.clear();
+      void clearZamaSession();
     }
     ownerRef.current = key;
-  }, [address]);
+  }, [address, txLog]);
 
   const run = useCallback(
-    async (handles: Handles, track: boolean): Promise<DecryptedPosition | null> => {
+    async (handles: Handles, track: boolean, gen: number): Promise<DecryptedPosition | null> => {
       if (!address || !publicClient || !walletClient) throw new Error("Connect your wallet first");
-      if (track) {
+      if (walletClient.chain?.id !== BSC_TESTNET_CHAIN_ID) {
+        throw new Error("Switch your wallet to BNB Smart Chain Testnet (Chain 97) first");
+      }
+      if (walletClient.account?.address.toLowerCase() !== address.toLowerCase()) {
+        throw new Error("Wallet account changed during request. Please try again.");
+      }
+      const reqOwner = address.toLowerCase();
+      const isCurrent = () => genRef.current === gen && ownerRef.current === reqOwner;
+
+      if (track && isCurrent()) {
         setError(null);
         setErrorRejected(false);
         setPhase("permit");
       }
       const sdk = await getZamaSdk(publicClient, walletClient);
+      if (!isCurrent()) return null;
+
       const vault = addresses.vault;
+      const permitContracts: Address[] = [vault, addresses.cwbnb, addresses.cUSDCMock];
       const inputs: { encryptedValue: Hex; contractAddress: Address }[] = [];
       if (!isZero(handles.collateralHandle)) inputs.push({ encryptedValue: handles.collateralHandle!, contractAddress: vault });
       if (!isZero(handles.debtHandle)) inputs.push({ encryptedValue: handles.debtHandle!, contractAddress: vault });
@@ -88,11 +106,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       let values: Record<string, unknown> = {};
       if (inputs.length > 0) {
-        const hasPermit = await sdk.permits.hasPermit([vault]).catch(() => false);
+        const hasPermit = await sdk.permits.hasPermit(permitContracts).catch(() => false);
+        if (!isCurrent()) return null;
         if (track) setPhase(hasPermit ? "relayer" : "permit");
-        if (!hasPermit) await sdk.permits.grantPermit([vault, addresses.cwbnb, addresses.cUSDCMock]);
+        if (!hasPermit) await sdk.permits.grantPermit(permitContracts);
+        if (!isCurrent()) return null;
         if (track) setPhase("relayer");
         values = await sdk.decryption.decryptValues(inputs);
+        if (!isCurrent()) return null;
       }
       const lookup = (h?: Hex): bigint | null => {
         if (isZero(h)) return 0n;
@@ -116,13 +137,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const decrypt = useCallback(
     async (handles: Handles) => {
+      const gen = ++genRef.current;
+      const reqOwner = address?.toLowerCase();
       try {
-        const res = await run(handles, true);
+        const res = await run(handles, true, gen);
+        if (!res || genRef.current !== gen || ownerRef.current !== reqOwner) return null;
         setSession(res);
         setPhase("done");
         playTxSuccess();
         return res;
       } catch (e) {
+        if (genRef.current !== gen || ownerRef.current !== reqOwner) return null;
         playTxError();
         if (isUserRejection(e)) {
           setPhase("rejected");
@@ -136,29 +161,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [run],
+    [address, run],
   );
 
   const readFresh = useCallback(
     async (handles: Handles) => {
+      const gen = genRef.current;
+      const reqOwner = address?.toLowerCase();
       try {
-        const res = await run(handles, false);
-        if (res) setSession(res);
+        const res = await run(handles, false, gen);
+        if (!res || genRef.current !== gen || ownerRef.current !== reqOwner) return null;
+        setSession(res);
         return res;
       } catch {
         return null;
       }
     },
-    [run],
+    [address, run],
   );
 
   const clearSession = useCallback(async () => {
+    genRef.current += 1;
     setSession(null);
     setPhase("idle");
     setError(null);
     setErrorRejected(false);
+    txLog.clear();
     await clearZamaSession();
-  }, []);
+  }, [txLog]);
 
   const value = useMemo(
     () => ({ session, phase, error, errorRejected, decrypt, clearSession, readFresh }),

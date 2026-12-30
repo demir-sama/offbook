@@ -190,6 +190,12 @@ export function useContractWriter() {
     async (req: WriteRequest, onStep?: (s: StepId) => void): Promise<{ hash: Hex; receipt: TransactionReceipt }> => {
       if (!client) throw new Error("RPC client unavailable");
       if (!walletClient || !address) throw new Error("Connect your wallet first");
+      if (walletClient.chain?.id !== BSC_TESTNET_CHAIN_ID) {
+        throw new Error("Switch your wallet to BNB Smart Chain Testnet (Chain 97) first");
+      }
+      if (walletClient.account?.address.toLowerCase() !== address.toLowerCase()) {
+        throw new Error("Wallet account changed during request. Please try again.");
+      }
       const call = {
         address: req.address,
         abi: req.abi as never,
@@ -258,7 +264,10 @@ export function useContractWriter() {
           // Auto-retry once after 1.5s only when an explicit nonce is pinned (preventing duplicate txs)
           // and the error is a transient wallet RPC rate limit (never retry user rejection or already-known/nonce errors).
           const errText = errorChainText(err).toLowerCase();
-          const alreadySubmitted = /already known|nonce too low|replacement transaction underpriced/.test(errText);
+          const alreadySubmitted = /already known|nonce too low|replacement transaction underpriced|nonce has already been used/.test(errText);
+          if (alreadySubmitted) {
+            nextNonceByAddress.delete(addrKey);
+          }
           if (nonce !== undefined && !alreadySubmitted && !isUserRejection(err) && isRpcRateLimitError(err)) {
             console.warn(`[offbook] wallet RPC rate-limited on ${req.functionName}; retrying once after 1.5s`, err);
             await sleep(1_500);
@@ -272,11 +281,17 @@ export function useContractWriter() {
       if (nonce !== undefined) nextNonceByAddress.set(addrKey, nonce + 1);
       log.add({ hash, label: req.label, from: address });
       onStep?.("confirm");
-      const receipt = await client.waitForTransactionReceipt({
-        hash,
-        pollingInterval: 3_000,
-        retryCount: 6,
-      });
+      let receipt: TransactionReceipt;
+      try {
+        receipt = await client.waitForTransactionReceipt({
+          hash,
+          pollingInterval: 3_000,
+          retryCount: 6,
+        });
+      } catch (waitErr) {
+        nextNonceByAddress.delete(addrKey);
+        throw waitErr;
+      }
       log.update(hash, receipt.status === "success" ? "confirmed" : "reverted");
       await refresh();
       if (receipt.status !== "success") throw new Error(`${req.label} reverted onchain (${hash})`);

@@ -210,6 +210,10 @@ export function PublicView() {
       : null;
   const [tested, setTested] = useState(false);
 
+  const sessionEntries = address
+    ? log.entries.filter((e) => !e.from || e.from.toLowerCase() === address.toLowerCase())
+    : [];
+
   const collateralHandle = isConnected ? d?.collateralHandle : DEMO_COLLATERAL_HANDLE;
   const debtHandle = isConnected ? d?.debtHandle : DEMO_DEBT_HANDLE;
 
@@ -272,7 +276,8 @@ export function PublicView() {
             >
               {x.tryDecryptAs} {address ? shortHex(address, 6, 4) : x.connectedWallet}
             </Button>
-            {tested && error != null && <span className="text-xs text-emerald">{x.refused} {errText}</span>}
+            {tested && error != null && !errorRejected && <span className="text-xs text-emerald">{x.refused} {errText}</span>}
+            {tested && errorRejected && <span className="text-xs text-amber">{errText}</span>}
           </div>
         </div>
 
@@ -307,10 +312,10 @@ export function PublicView() {
               ))}
             </ul>
           )}
-          {activity.data && activity.data.length > 0 && log.entries.length > 0 && (
+          {activity.data && activity.data.length > 0 && sessionEntries.length > 0 && (
             <div className="mb-1 text-[11px] text-faint">{x.sentFromSession}</div>
           )}
-          {log.entries.length === 0 ? (
+          {sessionEntries.length === 0 ? (
             activity.data && activity.data.length > 0 ? null : (
               <div className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-faint">
                 {contractsDeployed ? x.noRecentTx : x.vaultNotDeployed}
@@ -318,7 +323,7 @@ export function PublicView() {
             )
           ) : (
             <ul className="scanner-box divide-y divide-line rounded-xl">
-              {log.entries.map((e) => (
+              {sessionEntries.map((e) => (
                 <li key={e.hash} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                   <span className="text-muted">{translateTxLabel(e.label, lang)}</span>
                   <span className="flex items-center gap-2">

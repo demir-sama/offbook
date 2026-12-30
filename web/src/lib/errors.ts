@@ -100,6 +100,8 @@ export type ClassifiedError = {
 
 const APP_MESSAGES: Record<string, string> = {
   "Connect your wallet first": "connectFirst",
+  "Switch your wallet to BNB Smart Chain Testnet (Chain 97) first": "wrongChain",
+  "Wallet account changed during request. Please try again.": "accountChanged",
   "RPC unavailable": "rpcUnavailable",
   "RPC client unavailable": "rpcClientUnavailable",
   "No RPC client": "noRpcClient",

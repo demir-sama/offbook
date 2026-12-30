@@ -12,6 +12,7 @@ import {
   Home,
   Info,
   Layers,
+  LayoutDashboard,
   MessageCircleQuestion,
   ShieldCheck,
   Vault,
@@ -54,6 +55,7 @@ export function CornerSidebar({
   const protocolLinks = [
     { href: "/", label: t.nav.home, icon: Home },
     { href: "/app", label: t.nav.app, icon: Vault, accent: true },
+    { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard },
     { href: "/markets", label: t.nav.markets, icon: Layers },
     { href: "/analytics", label: t.nav.analytics, icon: BarChart3 },
   ];

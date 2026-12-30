@@ -56,6 +56,8 @@ export function RepayWithdraw() {
 
   const mine = session && address && session.owner.toLowerCase() === address.toLowerCase() ? session : null;
   const price = d?.price ?? 0n;
+  const invalidRepay = repayStr.trim() !== "" && parseTokenAmount(repayStr) === null;
+  const invalidWithdraw = withdrawStr.trim() !== "" && parseTokenAmount(withdrawStr) === null;
   const repay = parseTokenAmount(repayStr) ?? 0n;
   const withdraw = parseTokenAmount(withdrawStr) ?? 0n;
 
@@ -190,7 +192,7 @@ export function RepayWithdraw() {
             {mine && afterRepayDebt !== null && repay > 0n && (
               <Stat label={x.projDebtAfter} value={`${formatToken(afterRepayDebt)} cUSDCMock`} />
             )}
-            <Button variant="primary" disabled={!ready || busy !== null || repay === 0n || locked} loading={busy === "repay"} onClick={() => run("repay")}>
+            <Button variant="primary" disabled={!ready || busy !== null || repay === 0n || invalidRepay || locked} loading={busy === "repay"} onClick={() => run("repay")}>
               {x.repayBtn}
             </Button>
           </div>
@@ -220,7 +222,7 @@ export function RepayWithdraw() {
             {withdrawUnsafe && (
               <Notice tone="crimson">{x.unsafeWithdraw}</Notice>
             )}
-            <Button variant="primary" disabled={!ready || busy !== null || withdraw === 0n || locked} loading={busy === "withdraw"} onClick={() => run("withdraw")}>
+            <Button variant="primary" disabled={!ready || busy !== null || withdraw === 0n || invalidWithdraw || locked} loading={busy === "withdraw"} onClick={() => run("withdraw")}>
               {x.withdrawBtn}
             </Button>
           </div>

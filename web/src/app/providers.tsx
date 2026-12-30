@@ -13,6 +13,8 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { SoundProvider } from "@/components/SoundProvider";
 import { WalletModalProvider } from "@/components/WalletModal";
 import { SkillAgentDrawer } from "@/components/SkillAgentDrawer";
+import { CommandPalette } from "@/components/CommandPalette";
+import { TxToastHost } from "@/components/TxToast";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -40,6 +42,8 @@ export function Providers({ children }: { children: ReactNode }) {
                   <WalletModalProvider>
                     {children}
                     <SkillAgentDrawer />
+                    <CommandPalette />
+                    <TxToastHost />
                   </WalletModalProvider>
                 </SessionProvider>
               </TxLogProvider>

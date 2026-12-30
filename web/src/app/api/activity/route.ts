@@ -77,6 +77,12 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const eventFilter = url.searchParams.get("event")?.trim() || null;
+  if (eventFilter && !Object.prototype.hasOwnProperty.call(EVENT_LABELS, eventFilter)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid event filter", allowed: Object.keys(EVENT_LABELS) },
+      { status: 400, headers: rl.headers },
+    );
+  }
   const borrowerParam = url.searchParams.get("borrower")?.trim() || null;
   if (borrowerParam && !isAddress(borrowerParam)) {
     return NextResponse.json({ ok: false, error: "Invalid borrower address" }, { status: 400, headers: rl.headers });

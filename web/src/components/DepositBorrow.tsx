@@ -144,6 +144,7 @@ export function DepositBorrow() {
       setSteps((s) => s.map((x) => (x === "active" ? "error" : x)) as [StepState, StepState, StepState]);
       setResult({ tone: "crimson", error: classifyError(e) });
     } finally {
+      busyRef.current = false;
       setHashes(out);
       setBusy(false);
     }
@@ -169,10 +170,10 @@ export function DepositBorrow() {
           {!operatorsOk && ready && <Notice tone="amber">{x.operatorHint}</Notice>}
           {d?.pending && <Notice tone="amber">{x.pendingHint}</Notice>}
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" disabled={!ready || busy || deposit === 0n || !!d?.pending} loading={busy} onClick={() => submit(deposit > 0n && borrow > 0n ? "both" : "deposit")}>
+            <Button variant="primary" disabled={!ready || busy || deposit === 0n || invalidDeposit || invalidBorrow || !!d?.pending} loading={busy} onClick={() => submit(deposit > 0n && borrow > 0n ? "both" : "deposit")}>
               {deposit > 0n && borrow > 0n ? x.depositAndBorrow : x.deposit}
             </Button>
-            <Button disabled={!ready || busy || borrow === 0n || !!d?.pending} onClick={() => submit("borrow")}>{x.borrowOnly}</Button>
+            <Button disabled={!ready || busy || borrow === 0n || invalidBorrow || !!d?.pending} onClick={() => submit("borrow")}>{x.borrowOnly}</Button>
           </div>
           <Stepper steps={stepList} />
           {result && (

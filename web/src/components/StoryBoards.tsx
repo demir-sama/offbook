@@ -106,7 +106,7 @@ export function HeroBoard({
           </div>
         </div>
 
-        <div className="order-1 relative flex items-center justify-center lg:order-2">
+        <div className="order-1 relative flex min-w-0 items-center justify-center lg:order-2">
           <HeroSplitLedger3D />
         </div>
       </div>

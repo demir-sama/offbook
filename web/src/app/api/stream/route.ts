@@ -120,20 +120,25 @@ export async function GET(req: Request) {
   let closed = false;
   const timers: ReturnType<typeof setInterval>[] = [];
   const timeouts: ReturnType<typeof setTimeout>[] = [];
+  let cleanupStream: (() => void) | null = null;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const cleanup = () => {
         if (closed) return;
         closed = true;
+        req.signal.removeEventListener("abort", cleanup);
         for (const t of timers) clearInterval(t);
         for (const t of timeouts) clearTimeout(t);
+        timers.length = 0;
+        timeouts.length = 0;
         try {
           controller.close();
         } catch {
           // already closed
         }
       };
+      cleanupStream = cleanup;
       const write = (chunk: string) => {
         if (closed) return;
         try {
@@ -212,6 +217,11 @@ export async function GET(req: Request) {
         }
       };
 
+      if (closed || req.signal.aborted) {
+        cleanup();
+        return;
+      }
+
       timers.push(setInterval(() => void poll(), POLL_MS));
       timers.push(setInterval(() => write(`: heartbeat ${Date.now()}\n\n`), HEARTBEAT_MS));
       timeouts.push(setTimeout(() => {
@@ -220,9 +230,13 @@ export async function GET(req: Request) {
       }, MAX_STREAM_MS));
     },
     cancel() {
-      closed = true;
-      for (const t of timers) clearInterval(t);
-      for (const t of timeouts) clearTimeout(t);
+      if (cleanupStream) {
+        cleanupStream();
+      } else {
+        closed = true;
+        for (const t of timers) clearInterval(t);
+        for (const t of timeouts) clearTimeout(t);
+      }
     },
   });
 

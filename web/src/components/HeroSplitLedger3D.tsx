@@ -397,6 +397,8 @@ export function HeroSplitLedger3D() {
     ro.observe(stage);
 
     if (reducedMotion) {
+      tiltRef.current = { tx: 0, ty: 0, cx: 0, cy: 0 };
+      stage.style.transform = "";
       drawScene(ctx, img, dims.cssW, dims.cssH, STATIC_PHASE, isLight);
       return () => ro.disconnect();
     }
@@ -440,6 +442,7 @@ export function HeroSplitLedger3D() {
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      stage.style.transform = "";
     };
   }, [imgReady, inView, pageVisible, reducedMotion, isLight]);
 
@@ -465,8 +468,9 @@ export function HeroSplitLedger3D() {
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       data-lens-ready={imgReady ? "true" : "false"}
+      role="img"
       aria-label="3D OffBook split-ledger logo with optical inspection lens"
-      className="relative mx-auto flex h-[220px] w-full max-w-[300px] items-center justify-center sm:h-[310px] sm:max-w-[410px] lg:h-[430px] lg:max-w-none"
+      className="relative mx-auto flex h-[220px] w-full min-w-0 max-w-[300px] items-center justify-center overflow-hidden sm:h-[310px] sm:max-w-[410px] lg:h-[430px] lg:max-w-full"
     >
       {/* Subtle studio aura — in light mode adds a gentle cool-slate grounding halo so the clean white page separates crisply */}
       <div
@@ -481,7 +485,7 @@ export function HeroSplitLedger3D() {
 
       <div
         ref={stageRef}
-        className="relative flex h-full w-full items-center justify-center will-change-transform"
+        className="relative flex h-full w-full min-w-0 max-w-full items-center justify-center will-change-transform"
         style={{
           filter: isLight
             ? "drop-shadow(0 3px 7px rgba(15, 23, 42, 0.16)) drop-shadow(0 20px 28px rgba(15, 23, 42, 0.18))"
@@ -493,7 +497,7 @@ export function HeroSplitLedger3D() {
           src={LOGO_SRC}
           alt="3D OffBook logo with a precision optical lens inspecting the public ledger and private emerald vault"
           className={
-            "h-full w-full select-none object-contain transition-opacity duration-200 " +
+            "absolute inset-0 h-full w-full select-none object-contain transition-opacity duration-200 " +
             (imgReady ? "opacity-0" : "opacity-100")
           }
           draggable={false}
@@ -502,6 +506,7 @@ export function HeroSplitLedger3D() {
         {/* 60fps high-DPI optical inspection lens canvas — active on BOTH desktop and mobile */}
         <canvas
           ref={canvasRef}
+          aria-hidden="true"
           className={
             "pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-200 " +
             (imgReady ? "opacity-100" : "opacity-0")

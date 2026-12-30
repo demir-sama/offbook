@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { isAddress, type Address, type Hex } from "viem";
 import { useConnection, usePublicClient } from "wagmi";
 import { useProtocolData, useContractWriter, useWalletState } from "@/lib/use-offbook";
@@ -30,6 +30,8 @@ export function Liquidation() {
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [oracleBusy, setOracleBusy] = useState<string | null>(null);
+  const oracleBusyRef = useRef(false);
+  const checkBusyRef = useRef(false);
   const [revealed, setRevealed] = useState<{ value: boolean; handle: Hex } | null>(null);
   const [hashes, setHashes] = useState<{ label: string; hash: Hex }[]>([]);
   const { lang } = useLanguage();
@@ -49,6 +51,8 @@ export function Liquidation() {
   }
 
   async function oracleCall(fn: "dropPriceBps" | "resetPrice", arg: number | null, label: string) {
+    if (oracleBusyRef.current) return;
+    oracleBusyRef.current = true;
     setOracleBusy(label);
     setError(null);
     try {
@@ -66,6 +70,7 @@ export function Liquidation() {
       playTxError();
       setError(classifyError(e));
     } finally {
+      oracleBusyRef.current = false;
       setOracleBusy(null);
     }
   }
@@ -100,7 +105,8 @@ export function Liquidation() {
   }
 
   async function runCheck() {
-    if (!target) return;
+    if (!target || checkBusyRef.current) return;
+    checkBusyRef.current = true;
     setError(null);
     setOutcome(null);
     setRevealed(null);
@@ -120,11 +126,14 @@ export function Liquidation() {
       playTxError();
       setPhase("error");
       setError(classifyError(e));
+    } finally {
+      checkBusyRef.current = false;
     }
   }
 
   async function resume() {
-    if (!target) return;
+    if (!target || checkBusyRef.current) return;
+    checkBusyRef.current = true;
     setError(null);
     try {
       await revealAndSettle(target);
@@ -133,6 +142,8 @@ export function Liquidation() {
       playTxError();
       setPhase("error");
       setError(classifyError(e));
+    } finally {
+      checkBusyRef.current = false;
     }
   }
 

@@ -4,28 +4,95 @@
  * Apple / Linear-grade Web Audio API tactile sound engine.
  * Pure synthesis — zero audio asset bloat, mobile-Safari/Chrome safe, clearly audible on phone speakers.
  *
- * Mobile notes:
- *  - iOS/Android only allow an AudioContext to start inside a user gesture, so installAudioUnlock()
- *    attaches one-time listeners on touchstart / pointerdown / click that create + resume the context
- *    and play a 1-sample silent buffer to wake the audio hardware.
- *  - If a sound is requested while the context is still suspended (the unlocking gesture itself),
- *    it is queued and played as soon as resume() settles, or on the following click as a fallback.
+ * Mobile recovery notes:
+ *  - iOS Safari / WebKit require a valid user activation (touchend / click / keydown) to unlock or
+ *    resume an AudioContext; pointerdown/touchstart alone are not always sufficient on iOS.
+ *  - After tab backgrounding, app switching (e.g. MetaMask), or OS audio interruptions, mobile
+ *    browsers can leave AudioContext in "closed", iOS "interrupted", or a zombie "running" state
+ *    where currentTime stops advancing. We detect all three and transparently recreate the context
+ *    on the next user gesture, without altering sound timbre/volume or overriding the silent switch.
  */
 
+type ExtendedAudioState = AudioContextState | "interrupted";
+
 let audioCtx: AudioContext | null = null;
-let unlocked = false;
 let pending: Array<() => void> = [];
 let unlockInstalled = false;
+let lastObservedWallMs = 0;
+let lastObservedCtxTime = -1;
+let needsRecoveryCheck = false;
+
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === "undefined") return null;
+  return (
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ||
+    null
+  );
+}
+
+function dropContext() {
+  const prev = audioCtx;
+  audioCtx = null;
+  lastObservedWallMs = 0;
+  lastObservedCtxTime = -1;
+  needsRecoveryCheck = false;
+  if (prev) {
+    try {
+      prev.onstatechange = null;
+      if ((prev.state as ExtendedAudioState) !== "closed") {
+        void prev.close().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/** Detect an iOS/mobile zombie AudioContext whose clock stopped advancing while reporting "running". */
+function isContextStalled(ctx: AudioContext): boolean {
+  if (ctx.state !== "running") return false;
+  const nowWall = Date.now();
+  const nowCtx = ctx.currentTime;
+  if (lastObservedWallMs > 0 && nowWall - lastObservedWallMs > 250) {
+    if (nowCtx <= lastObservedCtxTime + 0.0005) {
+      return true;
+    }
+  }
+  lastObservedWallMs = nowWall;
+  lastObservedCtxTime = nowCtx;
+  return false;
+}
 
 function createContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
+    if (audioCtx) {
+      const state = audioCtx.state as ExtendedAudioState;
+      if (state === "closed" || isContextStalled(audioCtx)) {
+        dropContext();
+      } else if (needsRecoveryCheck && (state === "interrupted" || state === "suspended")) {
+        // After backgrounding/interruption, try resuming first; if interrupted fails we recreate below.
+        needsRecoveryCheck = false;
+      }
+    }
     if (!audioCtx) {
-      const Ctor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const Ctor = getAudioContextCtor();
       if (!Ctor) return null;
-      audioCtx = new Ctor();
+      const ctx = new Ctor();
+      ctx.onstatechange = () => {
+        const s = ctx.state as ExtendedAudioState;
+        if (s === "closed") {
+          if (audioCtx === ctx) dropContext();
+        } else if (s === "running") {
+          lastObservedWallMs = Date.now();
+          lastObservedCtxTime = ctx.currentTime;
+          flushPending();
+        }
+      };
+      audioCtx = ctx;
+      lastObservedWallMs = 0;
+      lastObservedCtxTime = -1;
     }
     return audioCtx;
   } catch {
@@ -58,48 +125,83 @@ function flushPending() {
   }
 }
 
+/** Reset internal audio state (used in tests and recovery). */
+export function _resetAudioEngineForTest(): void {
+  pending = [];
+  dropContext();
+}
+
 /** Create/resume the AudioContext synchronously inside a user gesture. Safe to call repeatedly. */
 export function unlockAudio(): void {
   const ctx = createContext();
   if (!ctx) return;
-  playSilentBuffer(ctx);
-  if (ctx.state === "running") {
-    unlocked = true;
-    flushPending();
+  const state = ctx.state as ExtendedAudioState;
+  if (state === "running") {
+    if (pending.length > 0) flushPending();
     return;
   }
+  playSilentBuffer(ctx);
   try {
     const p = ctx.resume();
     if (p && typeof p.then === "function") {
       p.then(() => {
-        unlocked = true;
-        flushPending();
-      }).catch(() => {});
+        if (audioCtx === ctx && ctx.state === "running") {
+          lastObservedWallMs = Date.now();
+          lastObservedCtxTime = ctx.currentTime;
+          flushPending();
+        }
+      }).catch(() => {
+        // If an interrupted/broken context refuses to resume, drop it so the next gesture recreates it.
+        if (audioCtx === ctx && (ctx.state as ExtendedAudioState) !== "running") {
+          dropContext();
+        }
+      });
     }
   } catch {
-    // ignore
+    dropContext();
   }
 }
 
-/** Install one-time gesture listeners that unlock audio on mobile + desktop. */
+/** Install gesture + lifecycle listeners that unlock and recover audio on mobile + desktop. */
 export function installAudioUnlock(): () => void {
   if (typeof window === "undefined" || unlockInstalled) return () => {};
   unlockInstalled = true;
   const opts: AddEventListenerOptions = { capture: true, passive: true };
   const onGesture = () => {
     unlockAudio();
-    // Click fallback: if a sound queued during pointerdown is still waiting, play it now.
-    if (audioCtx && audioCtx.state === "running") flushPending();
+  };
+  const onVisibility = () => {
+    if (typeof document !== "undefined" && document.visibilityState === "visible") {
+      needsRecoveryCheck = true;
+      if (audioCtx && (audioCtx.state as ExtendedAudioState) === "closed") {
+        dropContext();
+      }
+    }
+  };
+  const onPageShow = (e: PageTransitionEvent) => {
+    if (e.persisted) {
+      // Restored from bfcache: AudioContext may be stale or interrupted.
+      needsRecoveryCheck = true;
+      if (audioCtx && (audioCtx.state as ExtendedAudioState) !== "running") {
+        dropContext();
+      }
+    }
   };
   window.addEventListener("touchstart", onGesture, opts);
+  window.addEventListener("touchend", onGesture, opts);
   window.addEventListener("pointerdown", onGesture, opts);
   window.addEventListener("click", onGesture, opts);
   window.addEventListener("keydown", onGesture, opts);
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("pageshow", onPageShow);
   return () => {
     window.removeEventListener("touchstart", onGesture, opts);
+    window.removeEventListener("touchend", onGesture, opts);
     window.removeEventListener("pointerdown", onGesture, opts);
     window.removeEventListener("click", onGesture, opts);
     window.removeEventListener("keydown", onGesture, opts);
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("pageshow", onPageShow);
     unlockInstalled = false;
   };
 }
@@ -109,7 +211,6 @@ function withRunningContext(job: (ctx: AudioContext) => void): void {
   const ctx = createContext();
   if (!ctx) return;
   if (ctx.state === "running") {
-    unlocked = true;
     try {
       job(ctx);
     } catch {
@@ -117,26 +218,35 @@ function withRunningContext(job: (ctx: AudioContext) => void): void {
     }
     return;
   }
-  // Suspended: resume and defer the sound slightly so it is not swallowed by the unlock.
+  // Suspended or interrupted: queue and attempt resume (touchend/click unlock will also flush).
   pending.push(() => {
+    const active = createContext();
+    if (!active || active.state !== "running") return;
     try {
-      job(ctx);
+      job(active);
     } catch {
       // ignore
     }
   });
   if (pending.length > 4) pending = pending.slice(-4);
   try {
+    playSilentBuffer(ctx);
     const p = ctx.resume();
     if (p && typeof p.then === "function") {
       p.then(() => {
-        unlocked = true;
-        // Small delay lets the hardware settle after resume on mobile.
-        window.setTimeout(flushPending, unlocked ? 0 : 12);
-      }).catch(() => {});
+        if (audioCtx === ctx && ctx.state === "running") {
+          lastObservedWallMs = Date.now();
+          lastObservedCtxTime = ctx.currentTime;
+          flushPending();
+        }
+      }).catch(() => {
+        if (audioCtx === ctx && (ctx.state as ExtendedAudioState) !== "running") {
+          dropContext();
+        }
+      });
     }
   } catch {
-    // ignore
+    dropContext();
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatEther, maxUint256 } from "viem";
 import { Droplets, ExternalLink } from "lucide-react";
 import { useConnection, usePublicClient } from "wagmi";
@@ -25,6 +25,7 @@ export function FaucetBar() {
   const { write } = useContractWriter();
   const client = usePublicClient({ chainId: BSC_TESTNET_CHAIN_ID });
   const [busy, setBusy] = useState<Busy>(null);
+  const busyRef = useRef(false);
   const { lang } = useLanguage();
   const f = APP_I18N[lang].faucet;
   const [msg, setMsg] = useState<
@@ -38,6 +39,8 @@ export function FaucetBar() {
   const disabled = !isConnected || wrongChain || !contractsDeployed || busy !== null;
 
   async function run(kind: Busy, fn: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(kind);
     setMsg(null);
     try {
@@ -47,6 +50,7 @@ export function FaucetBar() {
       playTxError();
       setMsg({ tone: "crimson", error: classifyError(e) });
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   }

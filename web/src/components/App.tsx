@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConnection } from "wagmi";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
@@ -35,6 +36,8 @@ export function App() {
         ? urlTab
         : "dashboard";
   const setTab = (next: TabId) => setOverride({ forUrl: urlTab, tab: next });
+  const { address } = useConnection();
+  const acctKey = address?.toLowerCase() ?? "disconnected";
   const reduce = usePrefersReducedMotion();
   const { t } = useLanguage();
 
@@ -62,7 +65,7 @@ export function App() {
           </div>
 
           <div className="mt-6">
-            <FaucetBar />
+            <FaucetBar key={acctKey} />
           </div>
 
           {/* 4-Tab Apple Spring Switcher */}
@@ -97,7 +100,7 @@ export function App() {
           <div className="mt-6">
             <AnimatePresence mode="wait">
               <motion.div
-                key={tab}
+                key={`${tab}:${acctKey}`}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
                 animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}

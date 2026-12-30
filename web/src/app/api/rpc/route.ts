@@ -64,9 +64,18 @@ export async function POST(req: Request) {
     );
   }
 
+  const MAX_BODY_BYTES = 256 * 1024;
+  const contentLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json(reject(null, "Payload too large", -32600), { status: 413, headers: { ...CORS_HEADERS, ...rl.headers } });
+  }
   let raw: unknown;
   try {
-    raw = await req.json();
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) {
+      return NextResponse.json(reject(null, "Payload too large", -32600), { status: 413, headers: { ...CORS_HEADERS, ...rl.headers } });
+    }
+    raw = JSON.parse(text);
   } catch {
     return NextResponse.json(reject(null, "Parse error", -32700), { status: 400, headers: { ...CORS_HEADERS, ...rl.headers } });
   }

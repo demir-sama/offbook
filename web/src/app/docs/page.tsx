@@ -52,7 +52,7 @@ const ENDPOINTS = [
   {
     method: "POST",
     path: "/api/rpc",
-    desc: "Zod-validated, read-only JSON-RPC failover proxy across 4 BSC Testnet nodes with 240 req/60s sliding-window rate limiting and short caching for chainId/blockNumber.",
+    desc: "Zod-validated JSON-RPC failover proxy (reads + eth_sendRawTransaction) across 8 BSC Testnet nodes with 600 req/60s sliding-window rate limiting and short caching for chainId, blockNumber, and gasPrice.",
   },
 ];
 
