@@ -7,7 +7,8 @@ All tests below are the project's own tests. OffBook has not been independently 
 | Suite | Location | Result |
 | --- | --- | --- |
 | Contract tests (Hardhat 3 + FHEVM mock) | [`contracts/test/OffBookVault.test.ts`](../contracts/test/OffBookVault.test.ts) | 35 / 35 passing |
-| Web math regression tests | [`web/scripts/unit-tests.mjs`](../web/scripts/unit-tests.mjs) | 18 / 18 passing |
+| Web unit & regression tests | [`web/scripts/unit-tests.mjs`](../web/scripts/unit-tests.mjs) | 13 / 13 suites passing |
+| Multi-browser route & Web Audio verification | Chromium, WebKit, Firefox (Playwright) | 8 / 8 routes + 404 + audio passing |
 | Wallet-connected end-to-end run on live BSC Testnet | [`web/scripts/e2e-wallet.mjs`](../web/scripts/e2e-wallet.mjs) | 23 / 23 steps passing |
 | TypeScript typecheck, ESLint, production build | `web/` | passing |
 
@@ -36,7 +37,7 @@ They cover, among other cases:
 - blind liquidation checks on healthy and unhealthy positions, settlement with KMS proofs, and request-id checks;
 - zero-amount operations and oracle validation.
 
-## Web math regression tests
+## Web unit & regression tests
 
 ```bash
 cd web
@@ -44,7 +45,15 @@ npm ci
 npx tsx scripts/unit-tests.mjs
 ```
 
-They check token amount parsing (rejecting negative values and more than 6 decimals instead of rounding), LTV calculation and formatting (for example 2 cWBNB at $600 with 600 debt = 50.00%), liquidation price, maximum borrow and maximum withdrawal.
+They cover 13 test suites across:
+- token amount parsing (rejecting negative values and more than 6 decimals instead of rounding), LTV calculation and formatting (for example 2 cWBNB at $600 with 600 debt = 50.00%), liquidation price, maximum borrow and maximum withdrawal;
+- error classification and EN/ZH localization parity across all UI copy keys;
+- Zama SDK handle & decryption normalization helpers;
+- Web Audio mobile recovery (reusing healthy `AudioContext`, recreating closed or post-background stalled contexts, 35 ms debounce, and deduplicating queued clicks while unlocking so sounds never double).
+
+## Multi-browser Playwright verification
+
+All 8 main routes (`/`, `/dashboard`, `/app`, `/markets`, `/analytics`, `/docs`, `/security`, `/about`), the custom 404 page, Open Graph metadata (`/og-image.png`), responsive header fit (`360`, `390`, `768`, `1024`, `1280`, `1440`), and the Web Audio click path are verified across headless **Chromium**, **WebKit**, and **Firefox**.
 
 ## Wallet-connected end-to-end harness
 

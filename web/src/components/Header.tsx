@@ -270,7 +270,7 @@ export function Header() {
               className="hidden h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-xs text-muted transition-colors hover:border-line-strong hover:text-fg md:inline-flex"
             >
               <Search className="h-3.5 w-3.5" />
-              <kbd className="num text-[10px] text-faint">⌘K</kbd>
+              <kbd className="num hidden text-[10px] text-faint 2xl:inline">⌘K</kbd>
             </motion.button>
 
             <div className="hidden sm:inline-flex"><LanguageSwitch layoutScope="header" /></div>
@@ -287,8 +287,8 @@ export function Header() {
               className={cx(
                 "hidden h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border transition-colors sm:inline-flex",
                 sound.enabled
-                  ? "border-line bg-panel text-emerald hover:border-linestrong"
-                  : "border-line bg-panel text-faint hover:border-linestrong hover:text-muted",
+                  ? "border-line bg-panel text-emerald hover:border-line-strong"
+                  : "border-line bg-panel text-faint hover:border-line-strong hover:text-muted",
               )}
             >
               {sound.enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}

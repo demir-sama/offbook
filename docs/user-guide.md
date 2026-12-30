@@ -32,19 +32,25 @@ If you try to borrow more than 75%, the transaction still succeeds but borrows n
 
 ![Deposit and borrow preview](assets/screens/journey-deposit-borrow-preview.png)
 
-## 4. See your private position
+## 4. Track your loan on the Personal Dashboard (`/dashboard`)
+
+Open **Dashboard** from the top menu (or press `⌘K` / `Ctrl+K` to jump anywhere). Click **Reveal My Numbers** and approve the gasless wallet signature to view your private collateral, borrowed debt, available borrow capacity, estimated liquidation price, and Loan Health gauge in browser memory. Below your loan summary, browse your personal vault history with category filters and one-click CSV export alongside live BNB Chain Testnet protocol stats. Click **Lock Numbers** at any time to clear your decrypted balances from memory.
+
+![Personal Dashboard](assets/screens/dashboard.png)
+
+## 5. See your private position in the Vault
 
 Open **Split Dashboard** and decrypt. Your wallet asks you to sign a message; this is not a transaction and costs no gas. Your collateral, debt, LTV and liquidation price appear on the left. The right side shows the public representation of those position values: locked ciphertext. Your wallet address, the types of actions you take and published liquidation results remain public.
 
 ![Private view versus public view](assets/screens/journey-private-vs-public.png)
 
-## 5. Repay and withdraw
+## 6. Repay and withdraw
 
 Open **Repay & Withdraw**. Repay part or all of your debt; repaying more than you owe only takes what is owed. Withdraw collateral as long as the remaining loan stays within 75% LTV. An unsafe withdrawal succeeds but returns nothing.
 
 ![Partial repay](assets/screens/journey-repay.png)
 
-## 6. Blind liquidation
+## 7. Blind liquidation
 
 Open **Blind Liquidation**. Enter a borrower address (or keep your own). Use the testnet-only oracle buttons to simulate a price drop, then:
 

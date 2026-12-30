@@ -101,9 +101,10 @@ export async function getZamaReadOnlySdk(publicClient: PublicClient): Promise<Za
 
 /** Clear the in-memory EIP-712 permit + transport key pair for the current signer. */
 export async function clearZamaSession(): Promise<void> {
-  if (!currentSdk) return;
+  const sdk = currentSdk ?? (sdkPromise ? await sdkPromise.catch(() => null) : null);
+  if (!sdk) return;
   try {
-    await currentSdk.permits.clear();
+    await sdk.permits.clear();
   } catch {
     // No signer configured or nothing stored; still drop cached plaintext below.
   }

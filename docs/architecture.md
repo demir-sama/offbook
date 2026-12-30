@@ -7,7 +7,7 @@ OffBook has three parts: confidential smart contracts on BNB Smart Chain Testnet
 ```mermaid
 flowchart TB
   subgraph Client["Browser"]
-    Pages["Pages<br/>/ · /app · /markets · /analytics<br/>/docs · /security · /about"]
+    Pages["Pages<br/>/ · /dashboard · /app · /markets · /analytics<br/>/docs · /security · /about"]
     Wallet["wagmi + viem<br/>injected / EIP-6963 wallets"]
     Zama["@zama-fhe/sdk<br/>encrypt inputs · user decryption"]
     Pages --> Wallet
@@ -54,7 +54,8 @@ flowchart TB
 - **Encryption:** `@zama-fhe/sdk` 3.10.0 with the `bscTestnet` preset. Amounts are encrypted in the browser and sent with an input proof.
 - **Decryption:** the borrower signs an EIP-712 permit; the SDK asks the Zama relayer to decrypt only handles the caller is allowed to read. Permits and keys are kept in memory only (`memoryStorage`), never in `localStorage` or IndexedDB.
 - **Transaction sending:** before asking the wallet to sign, the app pre-fetches gas, gas price and nonce through `/api/rpc`, so wallet extensions do not need to make several pre-flight calls to their own RPC. Receipts are polled through `/api/rpc`. If a wallet reports that its RPC is rate limited, the app explains this and offers **Switch Wallet to Fast RPC**.
-- **Preferences:** theme (light/dark), language (English/中文) and sound settings are stored in `localStorage`.
+- **Personal Dashboard & UX:** dedicated `/dashboard` page (private loan hero summary, LTV gauge, returning-user detection, filterable personal vault history with CSV export, and stacked protocol activity mix), global `⌘K` Command Palette, floating Wallet Account Menu, transaction status toasts, custom 404 page, and branded Open Graph image (`/og-image.png`).
+- **Preferences & Audio:** theme (light/dark), language (English/中文) and Web Audio tactile sound settings are stored in `localStorage`, with mobile Safari/WebKit unlock and background-recovery handling.
 
 ## Backend
 

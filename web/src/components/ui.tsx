@@ -287,7 +287,7 @@ export function Scramble({ text, className }: { text: string; className?: string
 }
 
 /** Radial LTV arc. Scale 0–100%, markers at 75% max borrow and 80% liquidation. */
-export function LtvGauge({ ltv }: { ltv: number | null }) {
+export function LtvGauge({ ltv, bare = false }: { ltv: number | null; bare?: boolean }) {
   const { lang } = useLanguage();
   const g = APP_I18N[lang].gauge;
   const pct = ltv === null ? 0 : Math.max(0, Math.min(100, ltv));
@@ -307,7 +307,7 @@ export function LtvGauge({ ltv }: { ltv: number | null }) {
   const t75 = tick(75, 10);
   const t80 = tick(80, 10);
   return (
-    <div className="glass-inset rounded-2xl px-4 pb-3.5 pt-4">
+    <div className={bare ? "px-1 py-1" : "glass-inset rounded-2xl px-4 pb-3.5 pt-4"}>
       <div className="relative mx-auto w-full max-w-[260px]">
         <svg viewBox="0 0 200 112" className="w-full" role="img" aria-label={ltv === null ? g.hiddenAria : "LTV " + pct.toFixed(1) + "%"}>
           <path d="M22 96 A78 78 0 0 1 178 96" fill="none" stroke="var(--gauge-track)" strokeWidth="10" strokeLinecap="round" />

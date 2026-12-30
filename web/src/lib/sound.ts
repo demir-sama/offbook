@@ -9,18 +9,25 @@
  *    resume an AudioContext; pointerdown/touchstart alone are not always sufficient on iOS.
  *  - After tab backgrounding, app switching (e.g. MetaMask), or OS audio interruptions, mobile
  *    browsers can leave AudioContext in "closed", iOS "interrupted", or a zombie "running" state
- *    where currentTime stops advancing. We detect all three and transparently recreate the context
- *    on the next user gesture, without altering sound timbre/volume or overriding the silent switch.
+ *    where currentTime stops advancing. We detect recovery needs ONLY after backgrounding/interruption
+ *    (never destroying a healthy running context on normal clicks) and deduplicate/expire pending
+ *    jobs so sounds never double or stack.
  */
 
 type ExtendedAudioState = AudioContextState | "interrupted";
+type PendingJob = { job: () => void; at: number; kind: "ui" | "outcome" };
+
+const PENDING_MAX_AGE_MS = 350;
+const UI_DEBOUNCE_MS = 35;
 
 let audioCtx: AudioContext | null = null;
-let pending: Array<() => void> = [];
+let pending: PendingJob[] = [];
 let unlockInstalled = false;
 let lastObservedWallMs = 0;
 let lastObservedCtxTime = -1;
 let needsRecoveryCheck = false;
+let resumeInFlight = false;
+let lastUiSoundAt = 0;
 
 function getAudioContextCtor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -31,12 +38,17 @@ function getAudioContextCtor(): typeof AudioContext | null {
   );
 }
 
+function nowMs(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
 function dropContext() {
   const prev = audioCtx;
   audioCtx = null;
   lastObservedWallMs = 0;
   lastObservedCtxTime = -1;
   needsRecoveryCheck = false;
+  resumeInFlight = false;
   if (prev) {
     try {
       prev.onstatechange = null;
@@ -49,12 +61,17 @@ function dropContext() {
   }
 }
 
-/** Detect an iOS/mobile zombie AudioContext whose clock stopped advancing while reporting "running". */
-function isContextStalled(ctx: AudioContext): boolean {
-  if (ctx.state !== "running") return false;
+/**
+ * Detect an iOS/mobile zombie AudioContext whose clock stopped advancing after backgrounding.
+ * Only triggers when we previously observed currentTime > 0 (so freshly resumed contexts at 0
+ * are never falsely recreated) and at least 500ms of wall time elapsed without clock progress.
+ */
+function isContextStalledAfterBackground(ctx: AudioContext): boolean {
+  if (!needsRecoveryCheck || ctx.state !== "running") return false;
   const nowWall = Date.now();
   const nowCtx = ctx.currentTime;
-  if (lastObservedWallMs > 0 && nowWall - lastObservedWallMs > 250) {
+  needsRecoveryCheck = false;
+  if (lastObservedWallMs > 0 && lastObservedCtxTime > 0 && nowWall - lastObservedWallMs > 500) {
     if (nowCtx <= lastObservedCtxTime + 0.0005) {
       return true;
     }
@@ -69,11 +86,14 @@ function createContext(): AudioContext | null {
   try {
     if (audioCtx) {
       const state = audioCtx.state as ExtendedAudioState;
-      if (state === "closed" || isContextStalled(audioCtx)) {
+      if (state === "closed" || isContextStalledAfterBackground(audioCtx)) {
         dropContext();
-      } else if (needsRecoveryCheck && (state === "interrupted" || state === "suspended")) {
-        // After backgrounding/interruption, try resuming first; if interrupted fails we recreate below.
-        needsRecoveryCheck = false;
+      } else if (state === "running") {
+        if (audioCtx.currentTime > 0) {
+          lastObservedWallMs = Date.now();
+          lastObservedCtxTime = audioCtx.currentTime;
+        }
+        return audioCtx;
       }
     }
     if (!audioCtx) {
@@ -85,8 +105,11 @@ function createContext(): AudioContext | null {
         if (s === "closed") {
           if (audioCtx === ctx) dropContext();
         } else if (s === "running") {
-          lastObservedWallMs = Date.now();
-          lastObservedCtxTime = ctx.currentTime;
+          resumeInFlight = false;
+          if (ctx.currentTime > 0) {
+            lastObservedWallMs = Date.now();
+            lastObservedCtxTime = ctx.currentTime;
+          }
           flushPending();
         }
       };
@@ -114,11 +137,15 @@ function playSilentBuffer(ctx: AudioContext) {
 }
 
 function flushPending() {
+  if (pending.length === 0) return;
+  const now = Date.now();
   const jobs = pending;
   pending = [];
-  for (const job of jobs) {
+  for (const item of jobs) {
+    // Drop stale UI clicks so an old failed tap never plays seconds later.
+    if (item.kind === "ui" && now - item.at > PENDING_MAX_AGE_MS) continue;
     try {
-      job();
+      item.job();
     } catch {
       // ignore
     }
@@ -128,11 +155,18 @@ function flushPending() {
 /** Reset internal audio state (used in tests and recovery). */
 export function _resetAudioEngineForTest(): void {
   pending = [];
+  lastUiSoundAt = 0;
   dropContext();
 }
 
 /** Create/resume the AudioContext synchronously inside a user gesture. Safe to call repeatedly. */
 export function unlockAudio(): void {
+  // Fast path: healthy running context with no pending jobs and no post-background check needed.
+  if (audioCtx && audioCtx.state === "running" && !needsRecoveryCheck) {
+    if (pending.length > 0) flushPending();
+    return;
+  }
+
   const ctx = createContext();
   if (!ctx) return;
   const state = ctx.state as ExtendedAudioState;
@@ -140,24 +174,37 @@ export function unlockAudio(): void {
     if (pending.length > 0) flushPending();
     return;
   }
+  if (resumeInFlight) return;
+  resumeInFlight = true;
   playSilentBuffer(ctx);
   try {
     const p = ctx.resume();
     if (p && typeof p.then === "function") {
       p.then(() => {
+        resumeInFlight = false;
         if (audioCtx === ctx && ctx.state === "running") {
-          lastObservedWallMs = Date.now();
-          lastObservedCtxTime = ctx.currentTime;
+          if (ctx.currentTime > 0) {
+            lastObservedWallMs = Date.now();
+            lastObservedCtxTime = ctx.currentTime;
+          }
           flushPending();
         }
       }).catch(() => {
-        // If an interrupted/broken context refuses to resume, drop it so the next gesture recreates it.
-        if (audioCtx === ctx && (ctx.state as ExtendedAudioState) !== "running") {
-          dropContext();
+        resumeInFlight = false;
+        // Only drop if the context is genuinely closed or iOS-interrupted;
+        // a normal resume() rejection during touchstart/pointerdown will succeed on touchend/click.
+        if (audioCtx === ctx) {
+          const s = ctx.state as ExtendedAudioState;
+          if (s === "closed" || s === "interrupted") {
+            dropContext();
+          }
         }
       });
+    } else {
+      resumeInFlight = false;
     }
   } catch {
+    resumeInFlight = false;
     dropContext();
   }
 }
@@ -187,7 +234,6 @@ export function installAudioUnlock(): () => void {
       }
     }
   };
-  window.addEventListener("touchstart", onGesture, opts);
   window.addEventListener("touchend", onGesture, opts);
   window.addEventListener("pointerdown", onGesture, opts);
   window.addEventListener("click", onGesture, opts);
@@ -195,7 +241,6 @@ export function installAudioUnlock(): () => void {
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pageshow", onPageShow);
   return () => {
-    window.removeEventListener("touchstart", onGesture, opts);
     window.removeEventListener("touchend", onGesture, opts);
     window.removeEventListener("pointerdown", onGesture, opts);
     window.removeEventListener("click", onGesture, opts);
@@ -207,19 +252,22 @@ export function installAudioUnlock(): () => void {
 }
 
 /** Run a synth job once the context is running; queue it if the context is still unlocking. */
-function withRunningContext(job: (ctx: AudioContext) => void): void {
+function withRunningContext(job: (ctx: AudioContext) => void, kind: "ui" | "outcome" = "ui"): void {
   const ctx = createContext();
   if (!ctx) return;
   if (ctx.state === "running") {
     try {
       job(ctx);
+      if (ctx.currentTime > 0) {
+        lastObservedWallMs = Date.now();
+        lastObservedCtxTime = ctx.currentTime;
+      }
     } catch {
       // Never surface audio errors to UI or console
     }
     return;
   }
-  // Suspended or interrupted: queue and attempt resume (touchend/click unlock will also flush).
-  pending.push(() => {
+  const wrapped = () => {
     const active = createContext();
     if (!active || active.state !== "running") return;
     try {
@@ -227,27 +275,21 @@ function withRunningContext(job: (ctx: AudioContext) => void): void {
     } catch {
       // ignore
     }
-  });
-  if (pending.length > 4) pending = pending.slice(-4);
-  try {
-    playSilentBuffer(ctx);
-    const p = ctx.resume();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        if (audioCtx === ctx && ctx.state === "running") {
-          lastObservedWallMs = Date.now();
-          lastObservedCtxTime = ctx.currentTime;
-          flushPending();
-        }
-      }).catch(() => {
-        if (audioCtx === ctx && (ctx.state as ExtendedAudioState) !== "running") {
-          dropContext();
-        }
-      });
-    }
-  } catch {
-    dropContext();
+  };
+  // For UI clicks/toggles, replace any prior pending UI sound so rapid taps never double/stack.
+  if (kind === "ui") {
+    pending = pending.filter((p) => p.kind !== "ui");
   }
+  pending.push({ job: wrapped, at: Date.now(), kind });
+  if (pending.length > 3) pending = pending.slice(-3);
+  unlockAudio();
+}
+
+function uiSoundAllowed(): boolean {
+  const t = nowMs();
+  if (t - lastUiSoundAt < UI_DEBOUNCE_MS) return false;
+  lastUiSoundAt = t;
+  return true;
 }
 
 function envGain(ctx: AudioContext, peak: number, attack: number, dur: number, t0: number): GainNode {
@@ -264,6 +306,7 @@ function envGain(ctx: AudioContext, peak: number, attack: number, dur: number, t
  * Peak gain 0.24.
  */
 export function playClick(): void {
+  if (!uiSoundAllowed()) return;
   withRunningContext((ctx) => {
     const now = ctx.currentTime;
     const dur = 0.055;
@@ -294,7 +337,7 @@ export function playClick(): void {
     tickGain.connect(ctx.destination);
     tick.start(now);
     tick.stop(now + 0.03);
-  });
+  }, "ui");
 }
 
 /**
@@ -303,6 +346,7 @@ export function playClick(): void {
  * Peak gain 0.26.
  */
 export function playToggle(rising = true): void {
+  if (!uiSoundAllowed()) return;
   withRunningContext((ctx) => {
     const now = ctx.currentTime;
     const notes = rising
@@ -334,7 +378,7 @@ export function playToggle(rising = true): void {
       osc.stop(t0 + 0.05);
       harm.stop(t0 + 0.05);
     }
-  });
+  }, "ui");
 }
 
 /**
@@ -377,7 +421,7 @@ export function playDrawer(open: boolean): void {
     body.start(now);
     osc.stop(now + dur + 0.01);
     body.stop(now + dur + 0.01);
-  });
+  }, "ui");
 }
 
 /**
@@ -411,7 +455,7 @@ export function playThreshold(): void {
       osc.stop(t0 + 0.16);
       shimmer.stop(t0 + 0.16);
     }
-  });
+  }, "outcome");
 }
 
 /* ------------------------------------------------------------------ */
@@ -434,7 +478,7 @@ export function isSoundEnabled(): boolean {
 const lastOutcomeAt: Record<"success" | "error", number> = { success: 0, error: 0 };
 function outcomeAllowed(kind: "success" | "error"): boolean {
   if (!isSoundEnabled()) return false;
-  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const now = nowMs();
   if (now - lastOutcomeAt[kind] < 250) return false;
   lastOutcomeAt[kind] = now;
   return true;
@@ -454,9 +498,6 @@ function outcomeBus(ctx: AudioContext): AudioNode {
 
 /**
  * ~380ms Apple Pay / Stripe-style crystalline confirmation chime.
- * Ascending C-major arpeggio C6 (1046.5Hz) -> E6 (1318.5Hz) -> G6 (1568Hz), each with a soft
- * octave sparkle, over a warm C5 (523.25Hz) sine shimmer. 6ms attack, smooth exponential decay.
- * Peak gain ~0.28 so it rings clearly on phone speakers.
  */
 export function playTxSuccess(): void {
   if (!outcomeAllowed("success")) return;
@@ -464,7 +505,6 @@ export function playTxSuccess(): void {
     const now = ctx.currentTime;
     const bus = outcomeBus(ctx);
 
-    // Warm foundation shimmer
     const base = ctx.createOscillator();
     base.type = "sine";
     base.frequency.setValueAtTime(523.25, now);
@@ -485,7 +525,6 @@ export function playTxSuccess(): void {
       osc.type = "sine";
       osc.frequency.setValueAtTime(n.freq, t0);
 
-      // Octave sparkle, slightly detuned for a glassy shimmer
       const sparkle = ctx.createOscillator();
       sparkle.type = "sine";
       sparkle.frequency.setValueAtTime(n.freq * 2, t0);
@@ -493,7 +532,6 @@ export function playTxSuccess(): void {
       const sparkleGain = ctx.createGain();
       sparkleGain.gain.setValueAtTime(0.09, t0);
 
-      // Bell-like triangle partial one octave up, very quiet
       const bell = ctx.createOscillator();
       bell.type = "triangle";
       bell.frequency.setValueAtTime(n.freq * 3, t0);
@@ -515,7 +553,7 @@ export function playTxSuccess(): void {
       sparkle.stop(t0 + n.dur + 0.01);
       bell.stop(t0 + n.dur + 0.01);
     }
-  });
+  }, "outcome");
 }
 
 /**
@@ -557,5 +595,5 @@ export function playTxError(): void {
       osc.stop(t0 + n.dur + 0.01);
       body.stop(t0 + n.dur + 0.01);
     }
-  });
+  }, "outcome");
 }

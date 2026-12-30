@@ -18,8 +18,22 @@ export const metadata: Metadata = {
     url: "https://offbook-eight.vercel.app",
     siteName: "OffBook",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "OffBook — Confidential Borrowing on BNB Chain",
+      },
+    ],
   },
-  twitter: { card: "summary_large_image", title: "OffBook — Confidential Borrowing on BNB Chain" },
+  twitter: {
+    card: "summary_large_image",
+    title: "OffBook — Confidential Borrowing on BNB Chain",
+    description:
+      "Self-custodial confidential borrowing on BNB Chain. Collateral, debt, LTV and liquidation price stay encrypted onchain.",
+    images: ["/og-image.png"],
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem('offbook-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.setAttribute('data-theme','dark');}}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;

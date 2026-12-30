@@ -526,3 +526,17 @@ html.theme-vt::view-transition-group(root) {
 .live-dot { position: relative; display: inline-flex; width: 8px; height: 8px; border-radius: 999px; background: var(--emerald); }
 .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--emerald); animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .live-dot::after { animation: none; } }
+
+/* Command palette search input: focus is carried by the bar itself, not a harsh outer ring */
+.cmdk-input:focus-visible {
+  outline: none;
+}
+
+/* Clean horizontal scroll strip for mobile filter pills */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

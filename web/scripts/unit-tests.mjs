@@ -21,7 +21,7 @@ import {
 import { APP_I18N, translateTxLabel } from "../src/lib/app-i18n.ts";
 import { I18N } from "../src/lib/i18n.ts";
 import { isZeroHandle, toBigint } from "../src/lib/zama.ts";
-import { playClick, unlockAudio, _resetAudioEngineForTest } from "../src/lib/sound.ts";
+import { playClick, unlockAudio, installAudioUnlock, _resetAudioEngineForTest } from "../src/lib/sound.ts";
 
 let passed = 0;
 function test(name, fn) {
@@ -183,9 +183,9 @@ test("isZeroHandle and toBigint edge cases", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 5. Mobile Web Audio recovery (closed / interrupted / stalled AudioContext)
+// 5. Mobile Web Audio recovery & anti-doubling guarantees
 // ---------------------------------------------------------------------------
-test("sound engine recreates closed or stalled AudioContext and resumes oscillators", () => {
+test("sound engine reuses healthy AudioContext, recovers closed/stalled after background, and never doubles queued clicks", () => {
   let created = 0;
   let oscillatorsStarted = 0;
   const instances = [];
@@ -235,42 +235,93 @@ test("sound engine recreates closed or stalled AudioContext and resumes oscillat
   }
 
   const origWindow = globalThis.window;
-  globalThis.window = { AudioContext: FakeAudioContext, setTimeout: globalThis.setTimeout };
+  const origDocument = globalThis.document;
+  const origDateNow = Date.now;
+  const origPerf = globalThis.performance;
+  let fakeNow = origDateNow();
+  const docListeners = {};
+
+  globalThis.window = {
+    AudioContext: FakeAudioContext,
+    setTimeout: globalThis.setTimeout,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.document = {
+    visibilityState: "visible",
+    addEventListener(evt, fn) { docListeners[evt] = fn; },
+    removeEventListener(evt) { delete docListeners[evt]; },
+  };
+  Date.now = () => fakeNow;
+  Object.defineProperty(globalThis, "performance", {
+    configurable: true,
+    value: { now: () => fakeNow },
+  });
+
   try {
     _resetAudioEngineForTest();
+    const uninstall = installAudioUnlock();
+
+    // First click creates one AudioContext and starts 2 oscillators (body + tick)
     playClick();
     assert.equal(created, 1);
-    assert.equal(oscillatorsStarted, 2, "playClick starts body + tick oscillators");
+    assert.equal(oscillatorsStarted, 2);
 
-    // Simulate OS closing the AudioContext after backgrounding
-    instances[0].state = "closed";
+    // Immediate duplicate click within 35ms debounce must NOT double
+    fakeNow += 10;
     playClick();
-    assert.equal(created, 2, "closed AudioContext must be recreated");
+    assert.equal(oscillatorsStarted, 2, "rapid duplicate click within 35ms must be debounced");
+
+    // Repeated unlockAudio() calls on a healthy context must NOT recreate it
+    unlockAudio();
+    assert.equal(created, 1, "unlockAudio fast-path must reuse healthy AudioContext");
+
+    // Normal subsequent clicks reuse the SAME healthy AudioContext even if currentTime didn't advance yet
+    fakeNow += 400;
+    playClick();
+    assert.equal(created, 1, "healthy AudioContext must NOT be recreated unnecessarily");
     assert.equal(oscillatorsStarted, 4);
 
-    // Simulate iOS zombie AudioContext: reports running but currentTime is frozen after >250ms
-    const realDateNow = Date.now;
-    let fakeNow = realDateNow();
-    Date.now = () => fakeNow;
-    try {
-      instances[1].currentTime = 5.0;
-      playClick();
-      fakeNow += 500; // 500ms wall-clock elapsed, currentTime still 5.0 (stalled!)
-      playClick();
-      assert.equal(created, 3, "stalled AudioContext must be recreated");
-      assert.equal(oscillatorsStarted, 8);
-    } finally {
-      Date.now = realDateNow;
-    }
-
-    // Simulate suspended context unlocked on touchend/click
-    instances[2].state = "suspended";
+    // Simulate OS closing the AudioContext
+    instances[0].state = "closed";
+    fakeNow += 100;
     playClick();
-    assert.equal(oscillatorsStarted, 8, "queued while suspended");
-    unlockAudio();
+    assert.equal(created, 2, "closed AudioContext must be recreated");
+    assert.equal(oscillatorsStarted, 6);
+
+    // Simulate returning from background with a zombie stalled AudioContext
+    instances[1].currentTime = 5.0;
+    fakeNow += 100;
+    playClick(); // observes currentTime = 5.0
+    assert.equal(created, 2);
+    assert.equal(oscillatorsStarted, 8);
+    // Tab returns to visible after 1s, clock stayed frozen at 5.0
+    docListeners.visibilitychange?.();
+    fakeNow += 1000;
+    playClick();
+    assert.equal(created, 3, "stalled AudioContext after backgrounding must be recreated");
+    assert.equal(oscillatorsStarted, 10);
+
+    // Multiple taps while suspended must deduplicate to a single pending UI click (never double!)
+    instances[2].state = "suspended";
+    instances[2].resume = () => new Promise(() => {}); // stays suspended until unlock
+    fakeNow += 100;
+    playClick();
+    fakeNow += 100;
+    playClick();
+    assert.equal(oscillatorsStarted, 10, "queued while suspended");
+    // Now unlock succeeds on touchend/click
+    instances[2].state = "running";
+    instances[2].onstatechange?.();
+    assert.equal(oscillatorsStarted, 12, "only ONE deduplicated click plays on unlock, never doubled");
+
+    uninstall();
   } finally {
+    Date.now = origDateNow;
+    Object.defineProperty(globalThis, "performance", { configurable: true, value: origPerf });
     _resetAudioEngineForTest();
     globalThis.window = origWindow;
+    globalThis.document = origDocument;
   }
 });
 

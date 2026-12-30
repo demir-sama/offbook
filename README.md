@@ -78,7 +78,7 @@ No install needed. You only need a browser wallet and free testnet tokens.
 | Confidential logic (encrypted deposit, borrow, repay, withdraw, blind liquidation) | [`contracts/contracts/OffBookVault.sol`](contracts/contracts/OffBookVault.sol) |
 | Live vault on BscScan | [OffBookVault `0x9C53…cEB5`](https://testnet.bscscan.com/address/0x9C535B153a64d3F815F67b6C04a6BC5fa112cEB5) |
 | Privacy model and what is public | [docs/security-and-privacy.md](docs/security-and-privacy.md) |
-| Contract tests (35) and web regression tests (18) | [docs/testing.md](docs/testing.md) |
+| Contract tests (35) and web unit/regression tests (13 suites) | [docs/testing.md](docs/testing.md) |
 | Live transaction trail of a full loan cycle | [Testing and live evidence](#testing-and-live-evidence) |
 | Honest list of limits | [Known limitations](#known-limitations) |
 

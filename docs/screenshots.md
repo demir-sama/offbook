@@ -1,6 +1,6 @@
 # Screenshots
 
-All images were captured from the live site [offbook-eight.vercel.app](https://offbook-eight.vercel.app) on 29 December 2026. Desktop captures are 1440×900 CSS pixels at 2× scale, resized to 1600 px wide. Mobile captures use a 390 px wide viewport. The wallet-connected journey was driven through the live app on BSC Testnet with a throwaway test wallet.
+All images were captured from the live site [offbook-eight.vercel.app](https://offbook-eight.vercel.app) on 30 December 2026 (v1.1.1). Desktop captures are 1440×900 CSS pixels at 2× scale, resized to 1600 px wide. Mobile captures use a 390 px wide viewport. The wallet-connected journey was driven through the live app on BSC Testnet with a throwaway test wallet.
 
 Also in [`assets/`](assets): `banner-dark.png`, `banner-light.png` (README banner), `preview.gif` (animated preview) and `social-preview.png` (GitHub social preview, 1280×640).
 
@@ -14,7 +14,7 @@ Also in [`assets/`](assets): `banner-dark.png`, `banner-light.png` (README banne
 | [`app-zh-light.png`](assets/screens/app-zh-light.png) | App in 中文 and light mode | <img src="assets/screens/app-zh-light.png" width="240"> |
 | [`app-zh.png`](assets/screens/app-zh.png) | App in 中文 | <img src="assets/screens/app-zh.png" width="240"> |
 | [`docs-full.png`](assets/screens/docs-full.png) | Docs, full page | <img src="assets/screens/docs-full.png" width="240"> |
-| [`dashboard.png`](assets/screens/dashboard.png) | Personal Dashboard (connected, decrypted position + protocol telemetry) | <img src="assets/screens/dashboard.png" width="240"> |
+| [`dashboard.png`](assets/screens/dashboard.png) | Personal Dashboard v2 (live open confidential loan at 40% LTV, personal history, stacked protocol activity mix) | <img src="assets/screens/dashboard.png" width="240"> |
 | [`docs.png`](assets/screens/docs.png) | Docs page | <img src="assets/screens/docs.png" width="240"> |
 | [`home-assistant.png`](assets/screens/home-assistant.png) | Skill Agent answering a question | <img src="assets/screens/home-assistant.png" width="240"> |
 | [`home-crash-simulator.png`](assets/screens/home-crash-simulator.png) | Blind liquidation crash simulator | <img src="assets/screens/home-crash-simulator.png" width="240"> |

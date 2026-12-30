@@ -143,8 +143,29 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    const onKeyClick = (e: MouseEvent) => {
+      if (e.detail !== 0 || !getSoundSnapshot()) return;
+      const target = e.target as Element | null;
+      if (!target || typeof target.closest !== "function") return;
+      const el = target.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+      if (!el) return;
+      if (el.getAttribute("aria-disabled") === "true" || (el as HTMLButtonElement).disabled) return;
+      const mode = el.getAttribute("data-sound");
+      if (mode === "none" || mode === "custom") return;
+      const role = el.getAttribute("role");
+      if (mode === "toggle" || role === "switch" || role === "tab") {
+        rawToggle(true);
+      } else {
+        rawClick();
+      }
+    };
+
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
-    return () => document.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    document.addEventListener("click", onKeyClick, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, { capture: true });
+      document.removeEventListener("click", onKeyClick, { capture: true });
+    };
   }, []);
 
   const value = useMemo<SoundCtx>(

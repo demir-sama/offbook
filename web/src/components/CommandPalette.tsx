@@ -28,7 +28,7 @@ import { useLanguage } from "./LanguageProvider";
 import { useTheme } from "./ThemeProvider";
 import { useSound } from "./SoundProvider";
 import { useWalletModal } from "./WalletModal";
-import { APPLE_SPRING, usePrefersReducedMotion } from "@/lib/motion";
+import { APPLE_EASE, usePrefersReducedMotion } from "@/lib/motion";
 import { cx } from "./ui";
 
 const CMDK_EVENT = "offbook:open-cmdk";
@@ -222,15 +222,16 @@ export function CommandPalette() {
           aria-label={t.cmdk.searchButton}
         >
           <motion.div
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
-            transition={reduce ? { duration: 0.12 } : APPLE_SPRING}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: -4 }}
+            transition={{ duration: 0.14, ease: APPLE_EASE }}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleKeyDown}
-            className="glass w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong shadow-2xl"
+            style={{ backgroundColor: "var(--bg)", borderColor: "var(--line-strong)" }}
+            className="w-full max-w-xl overflow-hidden rounded-2xl border shadow-[0_28px_80px_-16px_rgba(0,0,0,0.78)]"
           >
-            <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3.5 transition-colors focus-within:border-emerald/45">
               <Search className="h-4 w-4 shrink-0 text-muted" />
               <input
                 ref={inputRef}
@@ -241,7 +242,7 @@ export function CommandPalette() {
                   setActiveIndex(0);
                 }}
                 placeholder={t.cmdk.placeholder}
-                className="w-full bg-transparent text-sm text-fg placeholder:text-faint focus:outline-none"
+                className="cmdk-input w-full bg-transparent text-base text-fg placeholder:text-faint focus:outline-none sm:text-sm"
               />
               <kbd className="num hidden rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] text-faint sm:inline-block">
                 ESC

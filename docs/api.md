@@ -12,6 +12,7 @@ Allowed methods: `eth_chainId`, `eth_blockNumber`, `eth_call`, `eth_getBalance`,
 
 - Batches: up to 25 requests.
 - A single disallowed method returns HTTP 403 with JSON-RPC error `-32601`.
+- Payloads larger than 256 KB return HTTP 413.
 - Invalid JSON returns HTTP 400 with `-32700`.
 - `GET /api/rpc` describes the proxy. `OPTIONS` supports CORS preflight.
 

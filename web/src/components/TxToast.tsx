@@ -17,28 +17,30 @@ export function TxToastHost() {
 
   // Auto-dismiss confirmed toasts after 7 seconds
   const visible = entries.filter((e) => !dismissed[e.hash]).slice(0, 3);
+  const confirmedKey = visible
+    .filter((e) => e.status === "confirmed")
+    .map((e) => e.hash)
+    .join(",");
 
   useEffect(() => {
-    const timers: number[] = [];
-    for (const e of visible) {
-      if (e.status === "confirmed") {
-        const id = window.setTimeout(() => {
-          setDismissed((prev) => ({ ...prev, [e.hash]: true }));
-        }, 7000);
-        timers.push(id);
-      }
-    }
+    if (!confirmedKey) return;
+    const hashes = confirmedKey.split(",");
+    const timers = hashes.map((hash) =>
+      window.setTimeout(() => {
+        setDismissed((prev) => ({ ...prev, [hash]: true }));
+      }, 7000),
+    );
     return () => {
       for (const id of timers) window.clearTimeout(id);
     };
-  }, [visible]);
+  }, [confirmedKey]);
 
   if (visible.length === 0) return null;
 
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed right-3 bottom-3 z-40 flex w-[calc(100vw-1.5rem)] max-w-sm flex-col gap-2 sm:right-5 sm:bottom-5"
+      className="pointer-events-none fixed right-3 bottom-3 z-40 flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 sm:right-5 sm:bottom-5"
     >
       <AnimatePresence initial={false}>
         {visible.map((entry) => {
@@ -55,7 +57,8 @@ export function TxToastHost() {
               animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
               transition={reduce ? { duration: 0.14 } : APPLE_SPRING}
-              className="glass pointer-events-auto flex items-start gap-3 rounded-2xl border border-line-strong p-3.5 shadow-xl"
+              style={{ backgroundColor: "var(--bg)", borderColor: "var(--line-strong)" }}
+              className="pointer-events-auto flex items-start gap-3 rounded-2xl border p-3.5 shadow-[0_20px_56px_-14px_rgba(0,0,0,0.7)]"
             >
               <div className="mt-0.5 shrink-0">
                 {entry.status === "confirmed" ? (
