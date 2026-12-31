@@ -534,6 +534,84 @@ void describe('OffBook Day 2-3', async function () {
     });
   });
 
+  void describe('Boundary guards, repay approvals and multi-user isolation', function () {
+    void it('rejects zero address, zero amount and over-cap calls on CWBNB.faucetMint', async function () {
+      const zeroAddr = '0x0000000000000000000000000000000000000000' as const;
+      await assert.rejects(cwbbb.write.faucetMint([zeroAddr, 1n * UNIT], { account: alice.account }));
+      await assert.rejects(cwbbb.write.faucetMint([alice.account.address, 0n], { account: alice.account }));
+      const maxMint = await cwbbb.read.MAX_FAUCET_MINT();
+      await assert.rejects(
+        cwbbb.write.faucetMint([alice.account.address, maxMint + 1n], { account: alice.account }),
+      );
+    });
+
+    void it('enforces TestnetDemoOracle bounds and floors dropPriceBps at 1', async function () {
+      await assert.rejects(oracle.write.dropPriceBps([0], { account: alice.account }));
+      await assert.rejects(oracle.write.dropPriceBps([10_000], { account: alice.account }));
+      await assert.rejects(oracle.write.setPrice([0n], { account: alice.account }));
+      const maxPrice = await oracle.read.MAX_PRICE();
+      await assert.rejects(oracle.write.setPrice([maxPrice + 1n], { account: alice.account }));
+
+      // Set price to 1 and drop by 50%: must floor at 1, never reach 0.
+      await oracle.write.setPrice([1n], { account: alice.account });
+      await oracle.write.dropPriceBps([5000], { account: alice.account });
+      assert.equal(await oracle.read.currentPrice(), 1n);
+    });
+
+    void it('evaluates checkLiquidation(address(0)) as healthy and rejects unmatched settleLiquidation', async function () {
+      const zeroAddr = '0x0000000000000000000000000000000000000000' as const;
+      // Rejects settlement when no check is pending for address(0)
+      await assert.rejects(
+        vault.write.settleLiquidation([zeroAddr, 1n, false, '0x'], { account: keeper.account }),
+      );
+      // Deployed vault has no zero-address revert on checkLiquidation; verify it safely evaluates healthy (0 debt)
+      await vault.write.checkLiquidation([zeroAddr], { account: keeper.account });
+      const reqId = await vault.read.pendingRequestId([zeroAddr]);
+      const flag = await vault.read.pendingLiquidationFlag([zeroAddr]);
+      const res = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flag });
+      await vault.write.settleLiquidation([zeroAddr, reqId, false, res.checkSignaturesArgs.decryptionProof], {
+        account: keeper.account,
+      });
+      assert.equal(await vault.read.pendingLiquidationCheck([zeroAddr]), false);
+    });
+
+    void it('requires operator approval on cUSDC before repay', async function () {
+      await openPosition(alice, 1n * UNIT, 200_000_000n);
+      // Without setOperator on cUSDC, repay reverts with ERC7984UnauthorizedSpender
+      await assert.rejects(repay(alice, 50_000_000n));
+    });
+
+    void it('leaves debt unchanged when repay caller has zero cUSDC balance (branchless no-op)', async function () {
+      await openPosition(alice, 1n * UNIT, 200_000_000n);
+      await cusdc.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+      // Transfer all borrowed cUSDC away to bob so alice has 0 cUSDC balance
+      const [encHandle, encProof] = await encFor(cusdc.address, alice.account.address, 200_000_000n);
+      await cusdc.write.confidentialTransfer([bob.account.address, encHandle, encProof], {
+        account: alice.account,
+      });
+      await repay(alice, 100_000_000n);
+      const pos = await position(alice.account.address);
+      assert.equal(pos.debt, 200_000_000n);
+    });
+
+    void it('isolates concurrent multi-user positions and closes cleanly back to zero', async function () {
+      await openPosition(alice, 2n * UNIT, 400_000_000n);
+      await openPosition(bob, 1n * UNIT, 150_000_000n);
+      await cusdc.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+
+      // Alice repays in full and withdraws everything; Bob must remain untouched.
+      await repay(alice, 400_000_000n);
+      await withdraw(alice, 2n * UNIT);
+
+      const posAlice = await position(alice.account.address);
+      const posBob = await position(bob.account.address);
+      assert.equal(posAlice.collateral, 0n);
+      assert.equal(posAlice.debt, 0n);
+      assert.equal(posBob.collateral, 1n * UNIT);
+      assert.equal(posBob.debt, 150_000_000n);
+    });
+  });
+
   void it('uses the deployer account only as a label', function () {
     assert.ok(deployer.account.address);
   });
