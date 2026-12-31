@@ -4,14 +4,35 @@ import { addresses, addressUrl, BSC_TESTNET_CHAIN_ID, contractsDeployed } from "
 import { testnetDemoOracleAbi } from "@/lib/abi/TestnetDemoOracle";
 import { rpcCall } from "@/lib/server/rpc";
 import { dbHealth } from "@/lib/server/db";
-import { redisHealth } from "@/lib/server/redis";
+import { cacheGet, cacheSet, checkRateLimit, clientIdentifier, redisHealth } from "@/lib/server/redis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ZAMA_RELAYER_URL = "https://relayer.testnet.zama.org";
 
-export async function GET() {
+const HEALTH_CACHE_KEY = "offbook:health:v1";
+
+export async function GET(req: Request) {
+  const rl = await checkRateLimit("api", clientIdentifier(req));
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Rate limit exceeded" },
+      { status: 429, headers: { ...rl.headers, "cache-control": "no-store" } },
+    );
+  }
+
+  const fresh = new URL(req.url).searchParams.get("fresh") === "1";
+  if (!fresh) {
+    const cached = await cacheGet<Record<string, unknown>>(HEALTH_CACHE_KEY);
+    if (cached) {
+      return NextResponse.json(cached, {
+        status: cached.ok ? 200 : 503,
+        headers: { ...rl.headers, "cache-control": "no-store", "x-offbook-cache": "HIT" },
+      });
+    }
+  }
+
   const started = Date.now();
 
   // Pillar 1: BSC Testnet RPC + live oracle
@@ -68,8 +89,7 @@ export async function GET() {
 
   const ok = bscTestnetRpc.connected && bscTestnetRpc.chainId === BSC_TESTNET_CHAIN_ID && contractsDeployed && neonPostgres.connected;
 
-  return NextResponse.json(
-    {
+  const payload = {
       ok,
       service: "offbook-web",
       network: "BNB Smart Chain Testnet",
@@ -96,7 +116,12 @@ export async function GET() {
         cUSDCMock: { address: addresses.cUSDCMock, url: addressUrl(addresses.cUSDCMock) },
         USDCMock: { address: addresses.usdcMock, url: addressUrl(addresses.usdcMock) },
       },
-    },
-    { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
-  );
+    };
+  if (ok) {
+    await cacheSet(HEALTH_CACHE_KEY, payload, 10);
+  }
+  return NextResponse.json(payload, {
+    status: ok ? 200 : 503,
+    headers: { ...rl.headers, "cache-control": "no-store", "x-offbook-cache": "MISS" },
+  });
 }

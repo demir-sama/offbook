@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useConnection } from "wagmi";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { APPLE_EASE, APPLE_SPRING, usePrefersReducedMotion } from "@/lib/motion";
@@ -26,16 +25,14 @@ function isTab(v: string | null): v is TabId {
 
 /** Dedicated live vault workspace (/app). */
 export function App() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
-  const [override, setOverride] = useState<{ forUrl: string | null; tab: TabId } | null>(null);
-  const tab: TabId =
-    override && override.forUrl === urlTab
-      ? override.tab
-      : isTab(urlTab)
-        ? urlTab
-        : "dashboard";
-  const setTab = (next: TabId) => setOverride({ forUrl: urlTab, tab: next });
+  const tab: TabId = isTab(urlTab) ? urlTab : "dashboard";
+  const setTab = (next: TabId) => {
+    if (next === tab) return;
+    router.replace(next === "dashboard" ? "/app" : `/app?tab=${next}`, { scroll: false });
+  };
   const { address } = useConnection();
   const acctKey = address?.toLowerCase() ?? "disconnected";
   const reduce = usePrefersReducedMotion();

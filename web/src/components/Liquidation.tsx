@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { isAddress, type Address, type Hex } from "viem";
+import { isAddress, zeroAddress, type Address, type Hex } from "viem";
 import { useConnection, usePublicClient } from "wagmi";
 import { useProtocolData, useContractWriter, useWalletState } from "@/lib/use-offbook";
 import { getZamaReadOnlySdk, publicDecryptFlag } from "@/lib/zama";
@@ -22,7 +22,10 @@ export function Liquidation() {
   const { address } = useConnection();
   const { ready, isConnected, wrongChain } = useWalletState();
   const [targetInput, setTargetInputRaw] = useState("");
-  const target: Address | undefined = isAddress(targetInput.trim()) ? (targetInput.trim() as Address) : address;
+  const trimmedTarget = targetInput.trim();
+  const targetInvalid = trimmedTarget !== "" && (!isAddress(trimmedTarget) || trimmedTarget.toLowerCase() === zeroAddress);
+  const target: Address | undefined =
+    trimmedTarget === "" ? address : targetInvalid ? undefined : (trimmedTarget as Address);
   const data = useProtocolData(target);
   const d = data.data;
   const { write } = useContractWriter();
@@ -192,7 +195,7 @@ export function Liquidation() {
             hint={x.defaultsHint}
             inputMode="text"
           />
-          {targetInput.trim() !== "" && !isAddress(targetInput.trim()) && <Notice tone="crimson">{x.invalidAddress}</Notice>}
+          {targetInvalid && <Notice tone="crimson">{x.invalidAddress}</Notice>}
           <div className="grid grid-cols-2 gap-2 text-xs text-muted">
             <div>{x.target} <span className="num text-fg">{target ? shortHex(target, 6, 4) : "—"}</span></div>
             <div>{x.pendingRequest} <span className="num text-fg">{pending ? `#${d?.requestId}` : x.none}</span></div>

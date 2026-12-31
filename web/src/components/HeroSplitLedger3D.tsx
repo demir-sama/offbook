@@ -1,5 +1,6 @@
 "use client";
 
+import NextImage from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "./ThemeProvider";
 
@@ -493,11 +494,14 @@ export function HeroSplitLedger3D() {
         }}
       >
         {/* Instant base logo before canvas mounts (zero layout shift) */}
-        <img
+        <NextImage
           src={LOGO_SRC}
           alt="3D OffBook logo with a precision optical lens inspecting the public ledger and private emerald vault"
+          fill
+          sizes="(max-width: 768px) 360px, 520px"
+          priority
           className={
-            "absolute inset-0 h-full w-full select-none object-contain transition-opacity duration-200 " +
+            "select-none object-contain transition-opacity duration-200 " +
             (imgReady ? "opacity-0" : "opacity-100")
           }
           draggable={false}

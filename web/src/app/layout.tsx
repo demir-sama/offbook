@@ -8,6 +8,7 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: [
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://offbook-eight.vercel.app"),
+  alternates: { canonical: "./" },
   title: "OffBook — Confidential Borrowing on BNB Chain",
   description:
     "Self-custodial borrowing on BNB Chain where collateral, debt, LTV and liquidation price stay encrypted onchain via Zama FHE.",
