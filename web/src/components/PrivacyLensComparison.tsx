@@ -311,7 +311,7 @@ export function PrivacyLensComparison() {
                   type="button"
                   data-sound="custom"
                   onClick={() => selectMode(isPrivate ? "public" : "private")}
-                  className="cursor-pointer text-xs font-semibold text-gold transition-colors hover:underline sm:text-sm"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center py-1.5 text-xs font-semibold text-gold transition-colors hover:underline sm:text-sm"
                 >
                   {isPrivate
                     ? lang === "zh"

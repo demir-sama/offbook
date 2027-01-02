@@ -1,27 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  createPublicClient,
+  decodeFunctionResult,
+  encodeFunctionData,
   formatEther,
-  http,
   type Address,
   type Hex,
 } from "viem";
-import { bscTestnet } from "viem/chains";
-import { addresses, addressUrl, contractsDeployed, txUrl, RPC_URL } from "@/lib/deployments";
+import { addresses, addressUrl, contractsDeployed, txUrl } from "@/lib/deployments";
 import { offBookVaultAbi } from "@/lib/abi/OffBookVault";
 import { cwbnbAbi } from "@/lib/abi/CWBNB";
 import { cUSDCMockAbi } from "@/lib/abi/tokens";
 import { ensureSchema, getDb } from "@/lib/server/db";
 import { EVENT_LABELS, syncEvents } from "@/lib/server/indexer";
+import { rpcCall } from "@/lib/server/rpc";
 import { cacheGet, cacheSet, checkRateLimit, clientIdentifier } from "@/lib/server/redis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const addressSchema = z.string().regex(/^0x[a-fA-F0-9]{40}$/, "address must be a 0x-prefixed 20-byte hex string");
-
-const client = createPublicClient({ chain: bscTestnet, transport: http(RPC_URL, { timeout: 8_000 }) });
 
 type EventRow = {
   event_name: string;
@@ -30,6 +28,11 @@ type EventRow = {
   log_index: number;
   request_id: string | null;
 };
+
+async function ethCallRead<T>(to: Address, data: Hex, decode: (raw: Hex) => T): Promise<T> {
+  const raw = await rpcCall<Hex>("eth_call", [{ to, data }, "latest"]);
+  return decode(raw);
+}
 
 async function recentEvents(borrower: string) {
   const sql = getDb();
@@ -87,20 +90,43 @@ export async function GET(req: Request, ctx: { params: Promise<{ address: string
   const cacheKey = `offbook:borrower:${borrower}`;
   const cached = await cacheGet<Record<string, unknown>>(cacheKey);
   if (cached) {
-    return NextResponse.json({ ...cached, cached: true }, { headers: { ...rl.headers, "cache-control": "no-store" } });
+    return NextResponse.json({ ...cached, cached: true }, {
+      headers: { ...rl.headers, "cache-control": "no-store" },
+    });
   }
 
   try {
-    const vault = { address: addresses.vault, abi: offBookVaultAbi } as const;
-    const [balance, operatorCwbnb, operatorCusdc, pending, requestId, handles, events] = await Promise.all([
-      client.getBalance({ address }),
-      client.readContract({ address: addresses.cwbnb, abi: cwbnbAbi, functionName: "isOperator", args: [address, addresses.vault] }),
-      client.readContract({ address: addresses.cUSDCMock, abi: cUSDCMockAbi, functionName: "isOperator", args: [address, addresses.vault] }),
-      client.readContract({ ...vault, functionName: "pendingLiquidationCheck", args: [address] }),
-      client.readContract({ ...vault, functionName: "pendingRequestId", args: [address] }),
-      client.readContract({ ...vault, functionName: "getPositionHandles", args: [address] }),
+    const [balanceHex, operatorCwbnb, operatorCusdc, pending, requestId, handles, events] = await Promise.all([
+      rpcCall<Hex>("eth_getBalance", [address, "latest"]),
+      ethCallRead(
+        addresses.cwbnb,
+        encodeFunctionData({ abi: cwbnbAbi, functionName: "isOperator", args: [address, addresses.vault] }),
+        (raw) => decodeFunctionResult({ abi: cwbnbAbi, functionName: "isOperator", data: raw }) as boolean,
+      ),
+      ethCallRead(
+        addresses.cUSDCMock,
+        encodeFunctionData({ abi: cUSDCMockAbi, functionName: "isOperator", args: [address, addresses.vault] }),
+        (raw) => decodeFunctionResult({ abi: cUSDCMockAbi, functionName: "isOperator", data: raw }) as boolean,
+      ),
+      ethCallRead(
+        addresses.vault,
+        encodeFunctionData({ abi: offBookVaultAbi, functionName: "pendingLiquidationCheck", args: [address] }),
+        (raw) => decodeFunctionResult({ abi: offBookVaultAbi, functionName: "pendingLiquidationCheck", data: raw }) as boolean,
+      ),
+      ethCallRead(
+        addresses.vault,
+        encodeFunctionData({ abi: offBookVaultAbi, functionName: "pendingRequestId", args: [address] }),
+        (raw) => decodeFunctionResult({ abi: offBookVaultAbi, functionName: "pendingRequestId", data: raw }) as bigint,
+      ),
+      ethCallRead(
+        addresses.vault,
+        encodeFunctionData({ abi: offBookVaultAbi, functionName: "getPositionHandles", args: [address] }),
+        (raw) => decodeFunctionResult({ abi: offBookVaultAbi, functionName: "getPositionHandles", data: raw }) as readonly [Hex, Hex],
+      ),
       recentEvents(borrower),
     ]);
+
+    const balance = BigInt(balanceHex);
 
     const payload = {
       ok: true,
@@ -110,10 +136,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ address: string
       operatorCwbnb: Boolean(operatorCwbnb),
       operatorCusdc: Boolean(operatorCusdc),
       pendingLiquidationCheck: Boolean(pending),
-      pendingRequestId: (requestId as bigint).toString(),
+      pendingRequestId: requestId.toString(),
       positionHandles: {
-        collateral: (handles as readonly [Hex, Hex])[0],
-        debt: (handles as readonly [Hex, Hex])[1],
+        collateral: handles[0],
+        debt: handles[1],
       },
       recentEvents: events,
       vault: { address: addresses.vault, url: addressUrl(addresses.vault) },
@@ -129,5 +155,3 @@ export async function GET(req: Request, ctx: { params: Promise<{ address: string
     );
   }
 }
-
-// Silence unused import warnings if tree-shaken differently

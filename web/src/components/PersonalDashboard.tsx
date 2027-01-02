@@ -921,7 +921,7 @@ export function PersonalDashboard() {
             right={
               <Link
                 href="/analytics"
-                className="inline-flex items-center gap-1 text-xs font-medium text-emerald hover:underline"
+                className="inline-flex min-h-[36px] items-center gap-1 py-1.5 text-xs font-medium text-emerald hover:underline"
               >
                 {dCopy.viewAnalytics}
                 <ArrowRight className="h-3.5 w-3.5" />

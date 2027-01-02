@@ -206,9 +206,19 @@ export async function POST(req: Request) {
     // Rate limiter failure must not break the assistant.
   }
 
+  const MAX_BODY_BYTES = 32 * 1024;
+  const contentLength = Number(req.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ ok: false, error: "Request body too large" }, { status: 413, headers: rlHeaders });
+  }
+
   let raw: unknown;
   try {
-    raw = await req.json();
+    const text = await req.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
+      return NextResponse.json({ ok: false, error: "Request body too large" }, { status: 413, headers: rlHeaders });
+    }
+    raw = JSON.parse(text);
   } catch {
     return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400, headers: rlHeaders });
   }

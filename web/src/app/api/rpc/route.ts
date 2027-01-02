@@ -72,7 +72,7 @@ export async function POST(req: Request) {
   let raw: unknown;
   try {
     const text = await req.text();
-    if (text.length > MAX_BODY_BYTES) {
+    if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
       return NextResponse.json(reject(null, "Payload too large", -32600), { status: 413, headers: { ...CORS_HEADERS, ...rl.headers } });
     }
     raw = JSON.parse(text);

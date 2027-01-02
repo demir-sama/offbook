@@ -88,9 +88,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid borrower address" }, { status: 400, headers: rl.headers });
   }
   const borrowerFilter = borrowerParam ? borrowerParam.toLowerCase() : null;
-  const limitRaw = Number(url.searchParams.get("limit") ?? 25);
+  const limitParam = url.searchParams.get("limit")?.trim();
+  const limitRaw = limitParam ? Number(limitParam) : 25;
   const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(1, Math.floor(limitRaw)), 100) : 25;
-  const offsetRaw = Number(url.searchParams.get("offset") ?? 0);
+  const offsetParam = url.searchParams.get("offset")?.trim();
+  const offsetRaw = offsetParam ? Number(offsetParam) : 0;
   const offset = Number.isFinite(offsetRaw) ? Math.min(Math.max(0, Math.floor(offsetRaw)), 10_000) : 0;
 
   const cacheKey = `offbook:activity:${eventFilter ?? "*"}:${borrowerFilter ?? "*"}:${limit}:${offset}`;

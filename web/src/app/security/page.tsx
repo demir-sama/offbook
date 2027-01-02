@@ -70,7 +70,7 @@ function CopyAddress({ address }: { address: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="glass-btn-secondary inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted hover:text-fg"
+      className="glass-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] text-muted hover:text-fg"
       title="Copy address"
     >
       {copied ? <Check className="h-3 w-3 text-emerald" /> : <Copy className="h-3 w-3" />}
