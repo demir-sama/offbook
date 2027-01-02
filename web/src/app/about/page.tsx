@@ -48,7 +48,7 @@ export default function AboutPage() {
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
             Transparent blockchains turn every onchain borrower into an open order book of stop-losses. OffBook brings
             private prime-brokerage guarantees to BNB Chain using Zama&apos;s Fully Homomorphic Encryption (FHEVM) and
-            confidential ERC-7984 tokens — completely self-custodial.
+            confidential ERC-7984 tokens, and it is completely self-custodial.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -122,7 +122,7 @@ export default function AboutPage() {
 
           <Panel eyebrow="02 · TradFi / CeFi" title="Centralized Prime Brokers">
             <p className="text-xs leading-relaxed text-muted">
-              Institutional desks hide borrower positions offchain, stopping public liquidation hunting — but borrowers
+              Institutional desks hide borrower positions offchain, stopping public liquidation hunting, but borrowers
               must surrender custody, accept counterparty risk, and rely on opaque rehypothecation.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">

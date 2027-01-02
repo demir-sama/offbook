@@ -166,7 +166,7 @@ export default function AnalyticsPage() {
         setSyncMsg(lang === "zh" ? "同步完成（当前已是最新）" : "Indexer checked (up to date)");
       }
     } catch {
-      setSyncMsg(lang === "zh" ? "同步请求暂时失败，请稍后重试" : "Sync request failed — please retry");
+      setSyncMsg(lang === "zh" ? "同步请求暂时失败，请稍后重试" : "Sync request failed. Please retry");
     } finally {
       setSyncing(false);
     }

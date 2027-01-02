@@ -52,12 +52,12 @@ const COPY = {
       badge: "PROTECTED",
       summaryTitle: "Only you can unlock your numbers.",
       summaryBody:
-        "Your deposit, loan size, and safety margin are scrambled before anything touches the blockchain. Strangers and bots see locked shields — never your balance.",
+        "Your deposit, loan size, and safety margin are scrambled before anything touches the blockchain. Strangers and bots see locked shields, never your balance.",
       rows: [
         { label: "Collateral", value: "Private (Only you can see)", note: "Locked onchain" },
         { label: "Borrowed", value: "Private (Only you can see)", note: "Locked onchain" },
         { label: "Liquidation Price", value: "Hidden from bots", note: "Zero public target" },
-        { label: "Status", value: "Protected — only you hold the view key", note: "100% self-custodial" },
+        { label: "Status", value: "Protected, and only you hold the view key", note: "100% self-custodial" },
       ],
       takeawayTitle: "Private like a bank, owned like cash",
       takeawayBody:
@@ -101,7 +101,7 @@ const COPY = {
         { label: "抵押资产", value: "私密（仅你本人可见）", note: "链上已锁定" },
         { label: "已借金额", value: "私密（仅你本人可见）", note: "链上已锁定" },
         { label: "强平价格", value: "已对机器人隐藏", note: "无公开狙击目标" },
-        { label: "当前状态", value: "安全保护中 — 仅你持有查看钥匙", note: "100% 自主掌控" },
+        { label: "当前状态", value: "安全保护中，仅你持有查看钥匙", note: "100% 自主掌控" },
       ],
       takeawayTitle: "像私人银行一样保密，像现金一样自主",
       takeawayBody:

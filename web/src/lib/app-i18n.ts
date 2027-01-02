@@ -36,7 +36,7 @@ const en = {
     connectNotice:
       "Connect a browser wallet (MetaMask or another injected wallet) to mint test collateral and open a confidential position.",
     wrongChain: "Your wallet is on the wrong network. Switch to BSC Testnet (chain id 97) to continue.",
-    zeroGas: "Your wallet has 0 tBNB. You need testnet BNB for gas — use the BNB Chain faucet link above.",
+    zeroGas: "Your wallet has 0 tBNB. You need testnet BNB for gas. Use the BNB Chain faucet link above.",
     couldNotRead: "Could not read BSC Testnet:",
     minted: "Minted 10 test cWBNB (encrypted balance).",
     operatorsDone: "Vault approved as operator on cWBNB and cUSDCMock for 30 days.",
@@ -138,13 +138,13 @@ const en = {
     projLtv: "Projected LTV",
     projLiq: "Projected liq. price",
     overLimit:
-      "Projected LTV exceeds the 75% max. The transaction will still succeed, but the branchless FHE.select guard borrows an encrypted 0 — your debt stays unchanged and nothing about your LTV is revealed.",
+      "Projected LTV exceeds the 75% max. The transaction will still succeed, but the branchless FHE.select guard borrows an encrypted 0. Your debt stays unchanged and nothing about your LTV is revealed.",
     previewNote:
       "Preview uses plaintext values held only in your browser. Amounts are encrypted client-side with the Zama SDK before they are sent.",
     borrowNoIncrease:
       "Borrow confirmed, but your decrypted debt did not increase. The branchless FHE.select 75% max-LTV guard executed a 0 no-op (or the vault had no cUSDCMock liquidity). The transaction did not revert, so no LTV information leaked onchain.",
     borrowCapped: (delta: string) =>
-      `Borrow confirmed. Debt increased by ${delta} cUSDCMock, less than requested — payout was capped by available vault liquidity.`,
+      `Borrow confirmed. Debt increased by ${delta} cUSDCMock, less than requested, because the payout was capped by available vault liquidity.`,
     borrowOk: (delta: string) => `Borrow confirmed. Debt increased by ${delta} cUSDCMock.`,
     borrowUnverifiedOver:
       "Borrow confirmed. Your preview showed LTV above 75%, so the branchless guard likely executed a 0 no-op. Decrypt your position to verify your debt.",
@@ -178,7 +178,7 @@ const en = {
     withdrawBtn: "Withdraw",
     transaction: "Transaction:",
     repayZero:
-      "Repay confirmed, but decrypted debt did not decrease. The vault pulled an encrypted zero — check that you hold cUSDCMock and approved the vault as operator.",
+      "Repay confirmed, but decrypted debt did not decrease. The vault pulled an encrypted zero. Check that you hold cUSDCMock and approved the vault as operator.",
     repayCapped: (requested: string, paid: string, remaining: string) =>
       `Repay confirmed. You requested ${requested} but only ${paid} was owed; the over-repay was capped onchain by FHE.min(repay, debt). Remaining debt: ${remaining} cUSDCMock.`,
     repayOk: (paid: string, remaining: string) =>
@@ -196,7 +196,7 @@ const en = {
     priceFeed: "Price feed",
     oracleTitle: "BNB/USD oracle",
     oracleSubtitle: "Simulate a BNB price drop on testnet to test blind liquidations.",
-    demoBadge: "TESTNET DEMO ORACLE — NOT FOR MAINNET",
+    demoBadge: "TESTNET DEMO ORACLE (NOT FOR MAINNET)",
     currentPrice: "Current price",
     decimalsRaw: "6 decimals · raw",
     demoNote:
@@ -228,7 +228,7 @@ const en = {
     revealedNote: "One boolean. 0 bytes of collateral, debt, LTV or liquidation price were revealed.",
     flagHandlePrefix: "flag handle",
     outcomeLiquidated:
-      "Revealed boolean: true. Position liquidated onchain — collateral seized to the settler, borrower position reset.",
+      "Revealed boolean: true. Position liquidated onchain: collateral seized to the settler, borrower position reset.",
     outcomeHealthy: "Revealed boolean: false. Position is healthy; the check closed with no liquidation.",
   },
   gauge: {
@@ -237,7 +237,7 @@ const en = {
     liquidation: "80% liquidation",
   },
   fastRpc: {
-    ready: "Fast RPC Ready — Retry Now",
+    ready: "Fast RPC Ready. Retry Now",
     switchBtn: "Switch Wallet to Fast RPC",
     updated: "Wallet updated to OffBook failover RPC. Tap your action again.",
   },
@@ -377,7 +377,7 @@ const zh: AppDict = {
       "合约尚未部署到 BSC 测试网。部署后请设置 NEXT_PUBLIC_CWBNB_ADDRESS、NEXT_PUBLIC_ORACLE_ADDRESS 和 NEXT_PUBLIC_VAULT_ADDRESS（或修改 src/lib/deployments.ts）。",
     connectNotice: "连接浏览器钱包（MetaMask 或其他注入式钱包），即可领取测试抵押品并开启私密仓位。",
     wrongChain: "你的钱包连接在错误的网络上。请切换到 BSC 测试网（链 ID 97）后继续。",
-    zeroGas: "你的钱包没有 tBNB。交易需要测试网 BNB 支付手续费——请使用上方的 BNB Chain 水龙头链接领取。",
+    zeroGas: "你的钱包没有 tBNB。交易需要测试网 BNB 支付手续费，请使用上方的 BNB Chain 水龙头链接领取。",
     couldNotRead: "无法读取 BSC 测试网数据：",
     minted: "已领取 10 个测试 cWBNB（加密余额）。",
     operatorsDone: "已授权金库作为 cWBNB 和 cUSDCMock 的操作方，有效期 30 天。",
@@ -474,11 +474,11 @@ const zh: AppDict = {
     projLtv: "预计 LTV",
     projLiq: "预计清算价格",
     overLimit:
-      "预计 LTV 超过 75% 上限。交易仍会成功，但无分支的 FHE.select 保护会借出加密的 0——你的借款保持不变，也不会泄露任何 LTV 信息。",
+      "预计 LTV 超过 75% 上限。交易仍会成功，但无分支的 FHE.select 保护会借出加密的 0。你的借款保持不变，也不会泄露任何 LTV 信息。",
     previewNote: "预览使用仅保存在你浏览器中的明文数值。金额在发送前会通过 Zama SDK 在客户端加密。",
     borrowNoIncrease:
       "借款已确认，但你解密后的借款没有增加。无分支的 FHE.select 75% 最高 LTV 保护执行了一次 0 值空操作（或金库没有 cUSDCMock 流动性）。交易没有回滚，因此链上没有泄露任何 LTV 信息。",
-    borrowCapped: (delta) => `借款已确认。借款增加了 ${delta} cUSDCMock，少于请求金额——放款受金库可用流动性限制。`,
+    borrowCapped: (delta) => `借款已确认。借款增加了 ${delta} cUSDCMock，少于请求金额，因为放款受金库可用流动性限制。`,
     borrowOk: (delta) => `借款已确认。借款增加了 ${delta} cUSDCMock。`,
     borrowUnverifiedOver:
       "借款已确认。你的预览显示 LTV 高于 75%，因此无分支保护很可能执行了 0 值空操作。请解密仓位以核对你的借款。",
@@ -512,7 +512,7 @@ const zh: AppDict = {
     withdrawBtn: "提取",
     transaction: "交易：",
     repayZero:
-      "还款已确认，但解密后的借款没有减少。金库只扣除了加密的 0——请检查你是否持有 cUSDCMock，并已授权金库作为操作方。",
+      "还款已确认，但解密后的借款没有减少。金库只扣除了加密的 0，请检查你是否持有 cUSDCMock，并已授权金库作为操作方。",
     repayCapped: (requested, paid, remaining) =>
       `还款已确认。你请求偿还 ${requested}，但实际只欠 ${paid}；多还的部分已在链上通过 FHE.min(repay, debt) 封顶。剩余借款：${remaining} cUSDCMock。`,
     repayOk: (paid, remaining) => `还款已确认。借款减少了 ${paid}，现为 ${remaining} cUSDCMock。`,
@@ -528,7 +528,7 @@ const zh: AppDict = {
     priceFeed: "价格数据",
     oracleTitle: "BNB/USD 预言机",
     oracleSubtitle: "在测试网上模拟 BNB 价格下跌，以测试盲化清算。",
-    demoBadge: "测试网演示预言机 — 不可用于主网",
+    demoBadge: "测试网演示预言机（不可用于主网）",
     currentPrice: "当前价格",
     decimalsRaw: "6 位小数 · 原始值",
     demoNote:
@@ -557,7 +557,7 @@ const zh: AppDict = {
     revealedValue: "公开揭示的值",
     revealedNote: "只有一个布尔值。抵押品、借款、LTV 或清算价格均未泄露任何字节。",
     flagHandlePrefix: "标志句柄",
-    outcomeLiquidated: "揭示的布尔值：true。仓位已在链上清算——抵押品划归结算者，借款人仓位已重置。",
+    outcomeLiquidated: "揭示的布尔值：true。仓位已在链上清算：抵押品划归结算者，借款人仓位已重置。",
     outcomeHealthy: "揭示的布尔值：false。仓位健康；检查已结束，未发生清算。",
   },
   gauge: {
@@ -566,7 +566,7 @@ const zh: AppDict = {
     liquidation: "80% 清算线",
   },
   fastRpc: {
-    ready: "快速 RPC 已就绪 — 请重试",
+    ready: "快速 RPC 已就绪，请重试",
     switchBtn: "将钱包切换到快速 RPC",
     updated: "钱包已更新为 OffBook 故障转移 RPC。请再次点击你的操作。",
   },

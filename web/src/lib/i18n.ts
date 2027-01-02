@@ -33,7 +33,7 @@ export const I18N = {
       label: "See It In Action",
       title: "Watch OffBook running live on BNB Chain.",
       subtitle:
-        "Real screen recordings from our live testnet app — no slides, no mockups. Click any chapter below to preview.",
+        "Real screen recordings from our live testnet app, with no slides, no mockups. Click any chapter below to preview.",
       liveRecordingBadge: "LIVE RECORDING",
       playLabel: "Play",
       pauseLabel: "Pause",
@@ -47,7 +47,7 @@ export const I18N = {
         },
         {
           title: "Price-Drop Safety Simulator",
-          shortDesc: "Watch what happens if BNB drops — your numbers stay hidden from bots.",
+          shortDesc: "Watch what happens if BNB drops. Your numbers stay hidden from bots.",
           caption:
             "Even if BNB falls 25%, public trackers still see HIDDEN. Only a simple Yes/No safety check runs if a loan crosses the 80% line.",
           cta: "Try Simulator",
@@ -236,14 +236,14 @@ export const I18N = {
     home: {
       heroChapter: "[01]",
       heroLabel: "Private Borrowing on BNB Chain",
-      heroWords: ["Borrow", "cash", "against", "your", "crypto", "—", "without", "showing"],
+      heroWords: ["Borrow", "cash", "against", "your", "crypto", "without", "showing"],
       heroRotating: [
         "the world your wallet.",
         "your exact balance.",
         "your danger price.",
       ],
       heroBody:
-        "Keep your BNB. Borrow digital dollars in private. Nobody can spy on your balance or hunt your loan — everything is encrypted automatically in your browser before anything touches the blockchain.",
+        "Keep your BNB. Borrow digital dollars in private. Nobody can spy on your balance or hunt your loan. Everything is encrypted automatically in your browser before anything touches the blockchain.",
       seeHowItWorks: "See How It Works",
       exploreMarkets: "Plan a Loan",
       liveTelemetry: "Live BNB Testnet Status",
@@ -261,7 +261,7 @@ export const I18N = {
         },
         {
           title: "Invisible to Bots",
-          body: "Your deposit, loan size, and danger price stay locked — strangers and bots see nothing.",
+          body: "Your deposit, loan size, and danger price stay locked, so strangers and bots see nothing.",
           accent: "text-gold",
         },
         {
@@ -289,14 +289,14 @@ export const I18N = {
         {
           tag: "Risk 03",
           title: "Handing Over Custody",
-          body: "You could hand your BNB to a centralized company for privacy — but then you lose control of your funds and have to trust them not to freeze withdrawals.",
+          body: "You could hand your BNB to a centralized company for privacy, but then you lose control of your funds and have to trust them not to freeze withdrawals.",
         },
       ],
       howChapter: "[03]",
       howLabel: "How OffBook Works",
       howTitle: "Four simple steps from BNB to private cash.",
       howBody:
-        "You don't need to know anything about encryption to use OffBook. It feels just like a clean modern finance app — while your numbers are locked automatically in your browser.",
+        "You don't need to know anything about encryption to use OffBook. It feels just like a clean modern finance app, while your numbers are locked automatically in your browser.",
       howSteps: [
         {
           num: "01",
@@ -311,7 +311,7 @@ export const I18N = {
         {
           num: "02",
           title: "Borrow digital dollars in private",
-          body: "Borrow up to 75% of your BNB value in digital dollars whenever you need cash. OffBook verifies your loan is safe while your exact numbers stay locked — and gently blocks over-borrowing without revealing your limit.",
+          body: "Borrow up to 75% of your BNB value in digital dollars whenever you need cash. OffBook verifies your loan is safe while your exact numbers stay locked, and it gently blocks over-borrowing without revealing your limit.",
           visualTitle: "Private Limit Check",
           rows: [
             { label: "Borrowing Power", value: "Up to 75% of Your BNB", tone: "text-emerald" },
@@ -331,7 +331,7 @@ export const I18N = {
         {
           num: "04",
           title: "Fair Yes/No safety checks",
-          body: "If BNB drops sharply, a simple Yes/No safety check runs automatically to keep the lending pool healthy. Your exact numbers stay locked — only whether the loan crossed the 80% safety line is checked.",
+          body: "If BNB drops sharply, a simple Yes/No safety check runs automatically to keep the lending pool healthy. Your exact numbers stay locked, and the only check is whether the loan crossed the 80% safety line.",
           visualTitle: "Simple Safety Check",
           rows: [
             { label: "If Loan ≤ 80%", value: "Answers NO · Stays Private", tone: "text-emerald" },
@@ -374,7 +374,7 @@ export const I18N = {
       trustLabel: "Explore Further",
       trustTitle: "Want to look under the hood? Everything is open to verify.",
       trustBody:
-        "Whether you want to try a free practice loan, plan your borrowing buffer, or review our security checks — every page is live and open.",
+        "Whether you want to try a free practice loan, plan your borrowing buffer, or review our security checks, every page is live and open.",
       trustCards: [
         {
           href: "/analytics",
@@ -406,7 +406,7 @@ export const I18N = {
       eyebrow: "Interactive Preview · No Wallet Needed",
       title: "What happens if BNB drops 25%?",
       subtitle:
-        "Drag the BNB price slider below to see your private safety gauge move in real time — while trading bots watching the exact same network stay completely in the dark.",
+        "Drag the BNB price slider below to see your private safety gauge move in real time, while trading bots watching the exact same network stay completely in the dark.",
       bnbPrice: "Simulated BNB Price",
       presets: [
         { label: "Normal ($600)", price: 600 },
@@ -424,8 +424,8 @@ export const I18N = {
       warning: "NEAR LIMIT · PRIVATE",
       liquidatable: "PAST 80% · NEEDS SETTLEMENT",
       blindCheck: "Simple Yes/No Safety Check",
-      blindFalse: "NO (Safe — Your Loan Stays Completely Hidden)",
-      blindTrue: "YES (Past 80% — Fair Settlement Triggered)",
+      blindFalse: "NO (Safe: Your Loan Stays Completely Hidden)",
+      blindTrue: "YES (Past 80%: Fair Settlement Triggered)",
       hidden: "HIDDEN",
       unknown: "UNKNOWN",
       tryLive: "Try This Free on BNB Testnet",
@@ -453,7 +453,7 @@ export const I18N = {
         leakSurfaceSub: "100% ERC-7984 ciphertext handles",
       },
       opsChartTitle: "Encrypted Operations Breakdown",
-      opsChartSub: "Live event distribution from Neon Postgres — hover any bar for exact count and share.",
+      opsChartSub: "Live event distribution from Neon Postgres. Hover any bar for exact count and share.",
       oracleChartTitle: "BNB/USD Oracle Price Timeline",
       oracleChartSub: "Live onchain oracle snapshots from TestnetDemoOracle (including -25% stress tests).",
       currentOracle: "Current Live Oracle",
@@ -481,7 +481,7 @@ export const I18N = {
       colBorrower: "Borrower",
       colTx: "Proof Tx",
       privacyBanner:
-        "Zero-Plaintext Guarantee: Notice that every event in Neon Postgres records only the event type, borrower address, block number, and tx hash — never a collateral or debt amount.",
+        "Zero-Plaintext Guarantee: Notice that every event in Neon Postgres records only the event type, borrower address, block number, and tx hash, and never a collateral or debt amount.",
     },
     markets: {
       chapter: "[MARKETS]",
@@ -503,7 +503,7 @@ export const I18N = {
       inspectAnalytics: "Inspect Market Analytics",
       roadmapTitle: "BNB Chain Expansion Markets",
       roadmapSub:
-        "Planned multi-collateral confidential pools for BNB Chain Mainnet — paired with Chainlink & Pyth production oracles. Clearly labeled as roadmap; zero simulated liquidity.",
+        "Planned multi-collateral confidential pools for BNB Chain Mainnet, paired with Chainlink & Pyth production oracles. Clearly labeled as roadmap; zero simulated liquidity.",
       colMarket: "Market Pair",
       colCollateral: "Collateral",
       colMaxLtv: "Max LTV",
@@ -533,7 +533,7 @@ export const I18N = {
       label: "Ask OffBook",
       title: "Have a question? Ask our guide.",
       subtitle:
-        "Ask anything in plain English or 中文 — how borrowing works, how your privacy stays protected, how to connect a wallet, or how to try it for free.",
+        "Ask anything in plain English or 中文: how borrowing works, how your privacy stays protected, how to connect a wallet, or how to try it for free.",
       agentName: "OffBook Guide",
       livePill: "Live Guide · BNB Testnet",
       idleSkill: "Ready to help",
@@ -563,7 +563,7 @@ export const I18N = {
       eyebrow: "Live Vault · BNB Smart Chain Testnet",
       title: "Your private OffBook vault",
       subtitle:
-        "Deposit encrypted cWBNB, borrow cUSDCMock up to 75% LTV, and decrypt your exact position locally with an EIP-712 permit — while public observers see only ciphertext handles.",
+        "Deposit encrypted cWBNB, borrow cUSDCMock up to 75% LTV, and decrypt your exact position locally with an EIP-712 permit, while public observers see only ciphertext handles.",
       tabs: {
         dashboard: "Split Dashboard",
         borrow: "Deposit & Borrow",
@@ -604,7 +604,7 @@ export const I18N = {
       label: "真实产品预览",
       title: "亲眼看看 OffBook 在 BNB Chain 实时运行。",
       subtitle:
-        "直接录制自线上测试网应用 —— 没有概念假图，点击下方章节即可快速预览。",
+        "直接录制自线上测试网应用，没有概念假图，点击下方章节即可快速预览。",
       liveRecordingBadge: "实机录制",
       playLabel: "播放",
       pauseLabel: "暂停",
@@ -618,7 +618,7 @@ export const I18N = {
         },
         {
           title: "行情下跌安全模拟",
-          shortDesc: "看看 BNB 下跌时会发生什么 —— 你的数字始终对机器人不可见。",
+          shortDesc: "看看 BNB 下跌时会发生什么。你的数字始终对机器人不可见。",
           caption:
             "即使 BNB 下跌 25%，公开查询依然只显示“已隐藏”。只有跨越 80% 安全线时才会运行一次简单的“是/否”检查。",
           cta: "体验模拟器",
@@ -814,7 +814,7 @@ export const I18N = {
         "守住你的安全底线。",
       ],
       heroBody:
-        "留住你的 BNB，私密借出数字美元。没有人能偷看你的余额，也没有机器人能狙击你的借款——一切在离开浏览器前就已自动加密。",
+        "留住你的 BNB，私密借出数字美元。没有人能偷看你的余额，也没有机器人能狙击你的借款。一切在离开浏览器前就已自动加密。",
       seeHowItWorks: "了解如何运作",
       exploreMarkets: "规划我的借款",
       liveTelemetry: "BNB 测试网实时状态",
@@ -860,14 +860,14 @@ export const I18N = {
         {
           tag: "风险 03",
           title: "交出控制权的代价",
-          body: "你也可以把 BNB 交给中心化平台换取隐私——但那样你就失去了掌控权，只能祈祷平台不会冻结提现。",
+          body: "你也可以把 BNB 交给中心化平台换取隐私，但那样你就失去了掌控权，只能祈祷平台不会冻结提现。",
         },
       ],
       howChapter: "[03]",
       howLabel: "运作方式",
       howTitle: "只需四步，把 BNB 变成私密现金流。",
       howBody:
-        "你完全不需要懂任何密码学知识。用起来就像一款清爽的现代金融应用——所有数字在你浏览器里就已自动锁好。",
+        "你完全不需要懂任何密码学知识。用起来就像一款清爽的现代金融应用，所有数字在你浏览器里就已自动锁好。",
       howSteps: [
         {
           num: "01",
@@ -902,7 +902,7 @@ export const I18N = {
         {
           num: "04",
           title: "公平的“是/否”安全检查",
-          body: "如果行情剧烈下跌，系统只需运行一次简单的“是/否”安全检查来维护资金池健康——你的精确余额始终保密，只核验是否越过 80% 安全线。",
+          body: "如果行情剧烈下跌，系统只需运行一次简单的“是/否”安全检查来维护资金池健康。你的精确余额始终保密，只核验是否越过 80% 安全线。",
           visualTitle: "极简安全核验",
           rows: [
             { label: "若借款 ≤ 80%", value: "回答“否”· 继续保密", tone: "text-emerald" },
@@ -977,7 +977,7 @@ export const I18N = {
       eyebrow: "互动预览 · 无需连接钱包",
       title: "如果 BNB 下跌 25%，会发生什么？",
       subtitle:
-        "拖动下方 BNB 价格滑块，实时观察你的私密安全仪表变化——而盯紧同一条网络的自动机器人全程一无所知。",
+        "拖动下方 BNB 价格滑块，实时观察你的私密安全仪表变化，而盯紧同一条网络的自动机器人全程一无所知。",
       bnbPrice: "模拟 BNB 价格",
       presets: [
         { label: "正常 ($600)", price: 600 },
@@ -995,8 +995,8 @@ export const I18N = {
       warning: "接近上限 · 已保密",
       liquidatable: "超过 80% · 触发公平结算",
       blindCheck: "极简“是/否”安全检查",
-      blindFalse: "否（安全 — 你的借款继续完全保密）",
-      blindTrue: "是（超过 80% — 启动公平结算）",
+      blindFalse: "否（安全：你的借款继续完全保密）",
+      blindTrue: "是（超过 80%：启动公平结算）",
       hidden: "已隐藏",
       unknown: "未知",
       tryLive: "前往 BNB 测试网免费体验",
@@ -1024,7 +1024,7 @@ export const I18N = {
         leakSurfaceSub: "100% ERC-7984 密文句柄",
       },
       opsChartTitle: "加密操作分布图",
-      opsChartSub: "Neon Postgres 实时事件统计 — 悬停柱条查看精确次数与占比。",
+      opsChartSub: "Neon Postgres 实时事件统计，悬停柱条查看精确次数与占比。",
       oracleChartTitle: "BNB/USD 预言机价格走势",
       oracleChartSub: "TestnetDemoOracle 链上真实价格快照（含 -25% 压力测试记录）。",
       currentOracle: "当前链上预言机",
@@ -1104,7 +1104,7 @@ export const I18N = {
       label: "询问 OffBook",
       title: "有任何疑问？随时问问小助手。",
       subtitle:
-        "用日常中文或英文随便提问——借款怎么操作、隐私如何保护、手机钱包怎么连接、怎么免费试用，立即为你解答。",
+        "用日常中文或英文随便提问：借款怎么操作、隐私如何保护、手机钱包怎么连接、怎么免费试用，立即为你解答。",
       agentName: "OffBook 助手",
       livePill: "实时助手 · BNB 测试网",
       idleSkill: "随时为你解答",
@@ -1134,7 +1134,7 @@ export const I18N = {
       eyebrow: "实时金库 · BNB Smart Chain 测试网",
       title: "你的私密 OffBook 金库",
       subtitle:
-        "存入加密 cWBNB，按最高 75% LTV 借出 cUSDCMock，并通过 EIP-712 签名在本地解密精确仓位——公开观察者只能看到密文句柄。",
+        "存入加密 cWBNB，按最高 75% LTV 借出 cUSDCMock，并通过 EIP-712 签名在本地解密精确仓位，公开观察者只能看到密文句柄。",
       tabs: {
         dashboard: "双视角面板",
         borrow: "存入与借款",

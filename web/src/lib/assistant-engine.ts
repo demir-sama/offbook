@@ -325,7 +325,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
   const ops = t.encryptedOps.toLocaleString("en-US");
   const liveNote = t.live
     ? zh ? "（实时数据）" : "(live)"
-    : zh ? "（缓存/默认值，实时源暂时不可用）" : "(cached default — live source momentarily unavailable)";
+    : zh ? "（缓存/默认值，实时源暂时不可用）" : "(cached default, live source momentarily unavailable)";
 
   switch (intent) {
     case "quickstart":
@@ -345,7 +345,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
               "在「双视角面板」签名 EIP-712 许可，在本地解密你的私密余额；之后可在「还款与提取」中还款或取回抵押品。",
             ]
           : [
-              "Open /app and click Connect Wallet — pick MetaMask, Coinbase Wallet, or any EIP-6963 wallet.",
+              "Open /app and click Connect Wallet and pick MetaMask, Coinbase Wallet, or any EIP-6963 wallet.",
               "Switch to BNB Smart Chain Testnet (chain ID 97). If your wallet lacks it, OffBook offers to add it automatically.",
               "Get tBNB for gas from the BNB Chain testnet faucet.",
               "In the Testnet faucet & approvals bar, click faucetMint to mint 10 cWBNB of test collateral.",
@@ -364,7 +364,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         skillTag: zh ? "钱包与网络技能" : "Wallet & Network Skill",
         answer: zh
           ? "OffBook 运行在 BNB Smart Chain 测试网（链 ID 97，十六进制 0x61）。桌面端通过 EIP-6963 自动发现已安装的钱包（MetaMask、Rabby、OKX、Trust、Binance Web3 等），也支持 Coinbase Wallet。手机上请在 MetaMask App 内置浏览器中打开 OffBook。错误 -32005 表示 RPC 节点限流（“Request exceeds defined limit”），属于临时问题：OffBook 的 /api/rpc 会在 4 个 BSC 测试网节点间自动故障切换，稍等几秒重试即可。"
-          : "OffBook runs on BNB Smart Chain Testnet (chain ID 97, hex 0x61). On desktop, EIP-6963 discovery surfaces every installed wallet (MetaMask, Rabby, OKX, Trust, Binance Web3…) and Coinbase Wallet is supported too. On a phone, open OffBook inside the MetaMask app's built-in browser. Error -32005 means an RPC node is rate-limiting you (\"Request exceeds defined limit\") — it is transient: OffBook's /api/rpc proxy fails over across 4 BSC Testnet nodes, so wait a few seconds and retry.",
+          : "OffBook runs on BNB Smart Chain Testnet (chain ID 97, hex 0x61). On desktop, EIP-6963 discovery surfaces every installed wallet (MetaMask, Rabby, OKX, Trust, Binance Web3…) and Coinbase Wallet is supported too. On a phone, open OffBook inside the MetaMask app's built-in browser. Error -32005 means an RPC node is rate-limiting you (\"Request exceeds defined limit\"). This is transient: OffBook's /api/rpc proxy fails over across 4 BSC Testnet nodes, so wait a few seconds and retry.",
         steps: zh
           ? [
               "手机端：点击下方「在 MetaMask 手机 App 中打开」，或在 MetaMask 浏览器输入 offbook-eight.vercel.app/app。",
@@ -383,7 +383,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         actions: [A.metamask(lang), A.app(lang), A.faucet(lang)],
         followUps: zh
           ? ["如何一步步完成借款？", "交易失败或卡住怎么办？", "合约地址是什么？"]
-          : ["How do I borrow step by step?", "My transaction failed or is stuck — what now?", "What are the contract addresses?"],
+          : ["How do I borrow step by step?", "My transaction failed or is stuck. What now?", "What are the contract addresses?"],
       };
 
     case "borrowing":
@@ -391,7 +391,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         skillTag: zh ? "机密借款技能" : "Confidential Borrowing Skill",
         answer: zh
           ? "机密借款让你以加密的 cWBNB（ERC-7984）为抵押借出加密的 cUSDCMock，最高 LTV 为 " + t.maxLtvPct + "%。偿付能力检查 debt × 10000 ≤ collateral × price × 7500 直接在 euint128 密文上计算。关键在于 OffBook 使用无分支的 FHE.select：超额借款不会回滚，而是把转账金额替换为加密的 0。这样观察者无法通过“是否回滚”的模式二分搜索你的仓位大小。当前 BNB 价格为 " + price + " " + liveNote + "。"
-          : "Confidential borrowing lets you post encrypted cWBNB (ERC-7984) as collateral and borrow encrypted cUSDCMock up to " + t.maxLtvPct + "% LTV. The solvency check debt × 10000 ≤ collateral × price × 7500 runs directly on euint128 ciphertexts. Crucially, OffBook uses branchless FHE.select: an oversized borrow does not revert — it substitutes an encrypted 0 as the transferred amount. Observers therefore cannot binary-search your position size from revert patterns. The current BNB price is " + price + " " + liveNote + ".",
+          : "Confidential borrowing lets you post encrypted cWBNB (ERC-7984) as collateral and borrow encrypted cUSDCMock up to " + t.maxLtvPct + "% LTV. The solvency check debt × 10000 ≤ collateral × price × 7500 runs directly on euint128 ciphertexts. Crucially, OffBook uses branchless FHE.select: an oversized borrow does not revert. It substitutes an encrypted 0 as the transferred amount. Observers therefore cannot binary-search your position size from revert patterns. The current BNB price is " + price + " " + liveNote + ".",
         steps: zh
           ? [
               "存入：浏览器加密金额并附带零知识输入证明，金库更新你的加密抵押品句柄。",
@@ -417,8 +417,8 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
       return {
         skillTag: zh ? "盲化清算技能" : "Blind Liquidation Skill",
         answer: zh
-          ? "当加密 LTV 超过 " + t.liqLtvPct + "% 时，仓位可被清算——但整个过程是“盲化”的。任何人都可以调用 checkLiquidation(borrower)，合约在密文上计算布尔值 LTV > " + t.liqLtvPct + "%，并通过 FHE.makePubliclyDecryptable(ebool) 将其标记为可公开解密。Zama KMS 只解密这一个 true/false，settleLiquidation 用 FHE.checkSignatures 验证门限签名证明。除这 1 比特外，抵押品、债务和 LTV 始终保持加密。检查期间仓位会被锁定，直到结算完成。"
-          : "A position becomes liquidatable when its encrypted LTV exceeds " + t.liqLtvPct + "% — but the process is blind. Anyone can call checkLiquidation(borrower); the contract computes the boolean LTV > " + t.liqLtvPct + "% on ciphertext and marks it publicly decryptable with FHE.makePubliclyDecryptable(ebool). The Zama KMS decrypts only that single true/false, and settleLiquidation verifies the threshold-signature proof with FHE.checkSignatures. Apart from that 1 bit, collateral, debt and LTV stay encrypted. The position is locked while a check is pending until it is settled.",
+          ? "当加密 LTV 超过 " + t.liqLtvPct + "% 时，仓位可被清算，但整个过程是“盲化”的。任何人都可以调用 checkLiquidation(borrower)，合约在密文上计算布尔值 LTV > " + t.liqLtvPct + "%，并通过 FHE.makePubliclyDecryptable(ebool) 将其标记为可公开解密。Zama KMS 只解密这一个 true/false，settleLiquidation 用 FHE.checkSignatures 验证门限签名证明。除这 1 比特外，抵押品、债务和 LTV 始终保持加密。检查期间仓位会被锁定，直到结算完成。"
+          : "A position becomes liquidatable when its encrypted LTV exceeds " + t.liqLtvPct + "%, but the process is blind. Anyone can call checkLiquidation(borrower); the contract computes the boolean LTV > " + t.liqLtvPct + "% on ciphertext and marks it publicly decryptable with FHE.makePubliclyDecryptable(ebool). The Zama KMS decrypts only that single true/false, and settleLiquidation verifies the threshold-signature proof with FHE.checkSignatures. Apart from that 1 bit, collateral, debt and LTV stay encrypted. The position is locked while a check is pending until it is settled.",
         steps: zh
           ? [
               "在首页暴跌模拟器中拖动价格滑块，观察私密 LTV 变化。",
@@ -444,8 +444,8 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
       return {
         skillTag: zh ? "隐私与 MEV 防护技能" : "Privacy & MEV Shield Skill",
         answer: zh
-          ? "在透明借贷协议中，每个仓位的规模和清算价格都公开可见，MEV 机器人和巨鲸追踪者会据此猎杀清算。OffBook 把抵押品和债务存为 32 字节的不透明密文句柄；区块浏览器、索引器和机器人只能看到这些句柄，看不到任何数值、LTV 或清算距离。只有仓位所有者签名 EIP-712 许可后，Zama 才会将数据重新加密给该用户，在浏览器内存中解密。每个句柄只授权给金库和所有者，第二个钱包通过 Zama Relayer 解密会被密码学拒绝——这一点已通过实时双钱包对抗测试验证。/app 的「双视角面板」并排展示“你看到的”与“机器人看到的”。"
-          : "On transparent lending protocols every position's size and liquidation price are public, so MEV bots and whale trackers hunt liquidations. OffBook stores collateral and debt as opaque 32-byte ciphertext handles; block explorers, indexers and bots see only those handles — no amounts, no LTV, no distance to liquidation. Only after the position owner signs an EIP-712 permit does Zama re-encrypt the data to that user, who decrypts it in browser memory. Each handle is granted only to the vault and its owner, so a second wallet asking the Zama Relayer to decrypt is cryptographically refused — verified by a live 2-wallet adversarial test. The Split Dashboard in /app shows \"What You See\" vs \"What Bots See\" side by side.",
+          ? "在透明借贷协议中，每个仓位的规模和清算价格都公开可见，MEV 机器人和巨鲸追踪者会据此猎杀清算。OffBook 把抵押品和债务存为 32 字节的不透明密文句柄；区块浏览器、索引器和机器人只能看到这些句柄，看不到任何数值、LTV 或清算距离。只有仓位所有者签名 EIP-712 许可后，Zama 才会将数据重新加密给该用户，在浏览器内存中解密。每个句柄只授权给金库和所有者，第二个钱包通过 Zama Relayer 解密会被密码学拒绝，这一点已通过实时双钱包对抗测试验证。/app 的「双视角面板」并排展示“你看到的”与“机器人看到的”。"
+          : "On transparent lending protocols every position's size and liquidation price are public, so MEV bots and whale trackers hunt liquidations. OffBook stores collateral and debt as opaque 32-byte ciphertext handles; block explorers, indexers and bots see only those handles, with no amounts, no LTV, no distance to liquidation. Only after the position owner signs an EIP-712 permit does Zama re-encrypt the data to that user, who decrypts it in browser memory. Each handle is granted only to the vault and its owner, so a second wallet asking the Zama Relayer to decrypt is cryptographically refused, as verified by a live 2-wallet adversarial test. The Split Dashboard in /app shows \"What You See\" vs \"What Bots See\" side by side.",
         actions: [A.app(lang), A.docs(lang), A.security(lang)],
         followUps: zh
           ? ["盲化清算是如何工作的？", "后端数据库里存了什么？", "安全情况如何？"]
@@ -478,7 +478,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         actions: [A.app(lang), A.docs(lang)],
         followUps: zh
           ? ["75% 最高 LTV 是如何执行的？", "交易失败或卡住怎么办？", "盲化清算是如何工作的？"]
-          : ["How is the 75% Max LTV enforced?", "My transaction failed or is stuck — what now?", "How does Blind Liquidation work?"],
+          : ["How is the 75% Max LTV enforced?", "My transaction failed or is stuck. What now?", "How does Blind Liquidation work?"],
       };
 
     case "stats": {
@@ -492,8 +492,8 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
       return {
         skillTag: zh ? "实时数据技能" : "Live Telemetry Skill",
         answer: zh
-          ? "实时协议数据 " + liveNote + "：BNB/USD 价格 " + price + "（来自 TestnetDemoOracle），Neon Postgres 已索引 " + ops + " 笔加密操作，独立金库钱包 " + t.uniqueBorrowers + " 个，" + block + lagText(t, lang) + "。明文泄露量：" + t.plaintextLeakedBytes + " 字节——Postgres 和 Redis 从不存储明文抵押品、债务或 LTV。" + breakdownText
-          : "Live protocol telemetry " + liveNote + ": BNB/USD price " + price + " (from TestnetDemoOracle), " + ops + " encrypted operations indexed in Neon Postgres, " + t.uniqueBorrowers + " unique vault wallets, " + block + lagText(t, lang) + ". Plaintext leaked: " + t.plaintextLeakedBytes + " bytes — Postgres and Redis never store plaintext collateral, debt, or LTV. " + breakdownText,
+          ? "实时协议数据 " + liveNote + "：BNB/USD 价格 " + price + "（来自 TestnetDemoOracle），Neon Postgres 已索引 " + ops + " 笔加密操作，独立金库钱包 " + t.uniqueBorrowers + " 个，" + block + lagText(t, lang) + "。明文泄露量：" + t.plaintextLeakedBytes + " 字节。Postgres 和 Redis 从不存储明文抵押品、债务或 LTV。" + breakdownText
+          : "Live protocol telemetry " + liveNote + ": BNB/USD price " + price + " (from TestnetDemoOracle), " + ops + " encrypted operations indexed in Neon Postgres, " + t.uniqueBorrowers + " unique vault wallets, " + block + lagText(t, lang) + ". Plaintext leaked: " + t.plaintextLeakedBytes + " bytes. Postgres and Redis never store plaintext collateral, debt, or LTV. " + breakdownText,
         actions: [A.analytics(lang), { label: "GET /api/stats", href: "/api/stats", external: true }, { label: "GET /api/health", href: "/api/health", external: true }],
         followUps: zh
           ? ["后端 API 是如何架构的？", "合约地址是什么？", "为什么 MEV 机器人看不到我的仓位？"]
@@ -558,17 +558,17 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         skillTag: zh ? "后端与 API 技能" : "Backend & API Skill",
         answer: zh
           ? "OffBook 的后端是 Next.js 服务端路由，将 BSC 测试网事件索引到 Neon Postgres，并使用 Upstash Redis（不可用时回退到内存）做滑动窗口限流与缓存。读取链上数据通过 /api/rpc 在 4 个 BSC 测试网节点间故障切换。后端只保存事件元数据和密文句柄，从不保存明文金额。"
-          : "OffBook's backend is a set of Next.js server routes that index BSC Testnet events into Neon Postgres, with Upstash Redis (in-memory fallback) for sliding-window rate limits and caching. Onchain reads go through /api/rpc, which fails over across 4 BSC Testnet nodes. The backend stores only event metadata and ciphertext handles — never plaintext amounts.",
+          : "OffBook's backend is a set of Next.js server routes that index BSC Testnet events into Neon Postgres, with Upstash Redis (in-memory fallback) for sliding-window rate limits and caching. Onchain reads go through /api/rpc, which fails over across 4 BSC Testnet nodes. The backend stores only event metadata and ciphertext handles, and never plaintext amounts.",
         steps: [
-          "GET /api/stats — " + (zh ? "Neon Postgres 聚合的协议数据（缓存 15 秒）。" : "aggregated protocol telemetry from Neon Postgres (cached 15s)."),
-          "GET /api/activity — " + (zh ? "可筛选、分页的加密事件流。" : "filterable, paginated encrypted event feed."),
-          "GET /api/health — " + (zh ? "RPC、Zama Relayer、Neon Postgres、Redis 四支柱健康状态。" : "4-pillar health: RPC, Zama Relayer, Neon Postgres, Redis."),
-          "POST /api/rpc — " + (zh ? "Zod 校验的只读 JSON-RPC 故障切换代理。" : "Zod-validated read-only JSON-RPC failover proxy."),
-          "GET /api/stream — " + (zh ? "实时事件推送流。" : "live event stream."),
-          "GET /api/keeper — " + (zh ? "盲化清算守护者监控。" : "Blind Liquidation keeper monitor."),
-          "POST /api/indexer/sync — " + (zh ? "限流且带锁的增量索引同步。" : "rate-limited, lock-guarded incremental indexer sync."),
-          "GET /api/borrower/[address] — " + (zh ? "某个借款人的公开事件历史（仅句柄）。" : "public event history for one borrower (handles only)."),
-          "POST /api/assistant — " + (zh ? "本技能助手的问答接口。" : "this Skill Agent's Q&A endpoint."),
+          "GET /api/stats: " + (zh ? "Neon Postgres 聚合的协议数据（缓存 15 秒）。" : "aggregated protocol telemetry from Neon Postgres (cached 15s)."),
+          "GET /api/activity: " + (zh ? "可筛选、分页的加密事件流。" : "filterable, paginated encrypted event feed."),
+          "GET /api/health: " + (zh ? "RPC、Zama Relayer、Neon Postgres、Redis 四支柱健康状态。" : "4-pillar health: RPC, Zama Relayer, Neon Postgres, Redis."),
+          "POST /api/rpc: " + (zh ? "Zod 校验的只读 JSON-RPC 故障切换代理。" : "Zod-validated read-only JSON-RPC failover proxy."),
+          "GET /api/stream: " + (zh ? "实时事件推送流。" : "live event stream."),
+          "GET /api/keeper: " + (zh ? "盲化清算守护者监控。" : "Blind Liquidation keeper monitor."),
+          "POST /api/indexer/sync: " + (zh ? "限流且带锁的增量索引同步。" : "rate-limited, lock-guarded incremental indexer sync."),
+          "GET /api/borrower/[address]: " + (zh ? "某个借款人的公开事件历史（仅句柄）。" : "public event history for one borrower (handles only)."),
+          "POST /api/assistant: " + (zh ? "本技能助手的问答接口。" : "this Skill Agent's Q&A endpoint."),
         ],
         actions: [A.docs(lang), A.analytics(lang), { label: "GET /api/health", href: "/api/health", external: true }],
         followUps: zh
@@ -581,7 +581,7 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
         skillTag: zh ? "开发者与黑客松技能" : "Builder & Hackathon Skill",
         answer: zh
           ? "OffBook 由 Daniel Ocheli（GitHub：demir-sama）为 BNB Chain Privacy Hackathon 的 Zama「Confidential Onchain Finance」赛道打造。项目完全开源，合约、前端、后端与测试都在 GitHub 仓库中。"
-          : "OffBook was built by Daniel Ocheli (GitHub: demir-sama) for the BNB Chain Privacy Hackathon, Zama \"Confidential Onchain Finance\" track. The project is fully open source — contracts, frontend, backend and tests are all in the GitHub repository.",
+          : "OffBook was built by Daniel Ocheli (GitHub: demir-sama) for the BNB Chain Privacy Hackathon, Zama \"Confidential Onchain Finance\" track. The project is fully open source. The contracts, frontend, backend and tests are all in the GitHub repository.",
         actions: [A.github(lang), A.about(lang), A.app(lang)],
         followUps: zh
           ? ["如何一步步完成借款？", "安全情况如何？", "后端 API 是如何架构的？"]
@@ -602,17 +602,17 @@ function render(intent: IntentId, lang: AssistantLang, t: LiveTelemetry): Draft 
               "-32005 或 429：RPC 限流，等待几秒重试，/api/rpc 会自动切换节点。",
               "Gas 估算异常：FHE 交易消耗更多 Gas，请在钱包中保留默认 Gas 上限，不要手动调低。",
               "看不到余额：在双视角面板点击解密并在钱包中签署 EIP-712 许可；拒绝签名则无法解密。",
-              "借款后债务没增加：请求可能超过 75% LTV，被无分支地处理为加密 0——解密后查看实际结果。",
+              "借款后债务没增加：请求可能超过 75% LTV，被无分支地处理为加密 0，解密后查看实际结果。",
               "操作一直待处理：可能有待结算的清算检查锁定了仓位，等待 settleLiquidation 完成。",
             ]
           : [
               "Wrong network: make sure the wallet is on BNB Smart Chain Testnet (chain ID 97); tap \"Switch to 97\".",
-              "No gas: if your wallet has 0 tBNB it cannot send transactions — use the BNB Chain testnet faucet.",
+              "No gas: if your wallet has 0 tBNB it cannot send transactions, so use the BNB Chain testnet faucet.",
               "Deposit or repay changes nothing: first approve the vault as operator on cWBNB / cUSDCMock (setOperator) in the faucet bar, otherwise the vault pulls an encrypted zero.",
-              "-32005 or 429: RPC rate limit — wait a few seconds and retry; /api/rpc fails over between nodes automatically.",
+              "-32005 or 429: RPC rate limit. Wait a few seconds and retry; /api/rpc fails over between nodes automatically.",
               "Odd gas estimates: FHE transactions use more gas, so keep the wallet's default gas limit and do not lower it manually.",
               "Balances not visible: in the Split Dashboard click decrypt and sign the EIP-712 permit in your wallet; rejecting the signature prevents decryption.",
-              "Debt didn't increase after borrowing: the request may have exceeded 75% LTV and was branchlessly turned into an encrypted 0 — decrypt to see the real result.",
+              "Debt didn't increase after borrowing: the request may have exceeded 75% LTV and was branchlessly turned into an encrypted 0. Decrypt to see the real result.",
               "Actions stuck pending: a pending liquidation check may lock the position until settleLiquidation completes.",
             ],
         actions: [A.app(lang), A.faucet(lang), A.metamask(lang)],
@@ -659,7 +659,7 @@ export function answerQuestion(input: {
       SECONDARY_HINT[lang] +
       (lang === "zh"
         ? "你的问题也涉及「" + label + "」，可点击下方相关问题继续了解。"
-        : "your question also touches " + label + " — tap a related question below to go deeper.");
+        : "your question also touches " + label + ". Tap a related question below to go deeper.");
     const secPrompt = sec.followUps[0];
     if (secPrompt && !followUps.includes(secPrompt)) followUps[2] = secPrompt;
   }

@@ -32,11 +32,11 @@ const COPY: Record<
     label: "Plain-English Answers",
     title: "Common questions, answered simply.",
     subtitle:
-      "Everything you need to know before trying OffBook — no complicated crypto terms required.",
+      "Everything you need to know before trying OffBook, explained without complicated crypto terms.",
     items: [
       {
         q: "Do I have to sell my BNB to borrow?",
-        a: "No. You keep ownership of your BNB inside your private vault and borrow digital dollars against it — so if BNB goes up, you still benefit from the upside.",
+        a: "No. You keep ownership of your BNB inside your private vault and borrow digital dollars against it, so if BNB goes up, you still benefit from the upside.",
       },
       {
         q: "Who can see my balance or loan amount?",
@@ -48,7 +48,7 @@ const COPY: Record<
       },
       {
         q: "Does a company hold my money?",
-        a: "Never. OffBook is 100% self-custodial — no company, bank, or team member can freeze your vault, move your BNB, or peek at your private balances.",
+        a: "Never. OffBook is 100% self-custodial. No company, bank, or team member can freeze your vault, move your BNB, or peek at your private balances.",
       },
       {
         q: "How can I try OffBook right now for free?",
@@ -63,11 +63,11 @@ const COPY: Record<
     label: "通俗问答",
     title: "常见疑问，简单直白解答。",
     subtitle:
-      "开始体验 OffBook 前你需要了解的一切——不堆砌专业术语，两句话说清。",
+      "开始体验 OffBook 前你需要了解的一切，不堆砌专业术语，两句话说清。",
     items: [
       {
         q: "借款前我必须先卖掉手里的 BNB 吗？",
-        a: "完全不需要。你的 BNB 仍然归你所有并存放在你的个人私密金库中，你只是以它为担保借出数字美元——未来 BNB 上涨时，收益依然属于你。",
+        a: "完全不需要。你的 BNB 仍然归你所有并存放在你的个人私密金库中，你只是以它为担保借出数字美元。未来 BNB 上涨时，收益依然属于你。",
       },
       {
         q: "谁能看到我的存款余额或借款金额？",
@@ -79,7 +79,7 @@ const COPY: Record<
       },
       {
         q: "会有公司或平台代管我的资金吗？",
-        a: "绝对不会。OffBook 是 100% 自托管的——没有任何公司、银行或团队成员能冻结你的金库、动用你的 BNB，或偷看你的私密余额。",
+        a: "绝对不会。OffBook 是 100% 自托管的，没有任何公司、银行或团队成员能冻结你的金库、动用你的 BNB，或偷看你的私密余额。",
       },
       {
         q: "我现在如何免费试一试 OffBook？",

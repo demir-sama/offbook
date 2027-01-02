@@ -201,12 +201,12 @@ export default function DocsPage() {
                       </div>
                     </div>
                     <ul className="mt-3 space-y-1.5 text-muted">
-                      <li><code className="num text-fg">deposit(externalEuint64, bytes)</code> — Transfers encrypted cWBNB into the vault and increments the borrower&apos;s encrypted collateral handle.</li>
-                      <li><code className="num text-fg">borrow(externalEuint64, bytes)</code> — Verifies 75% LTV in <code className="num text-fg">euint128</code> using branchless <code className="num text-fg">FHE.select</code>; unsafe requests transfer an encrypted 0.</li>
-                      <li><code className="num text-fg">repay(externalEuint64, bytes)</code> — Caps repayment at current encrypted debt via <code className="num text-fg">FHE.min</code> so borrowers never overpay.</li>
-                      <li><code className="num text-fg">withdraw(externalEuint64, bytes)</code> — Releases collateral only if remaining encrypted LTV stays ≤ 75%.</li>
-                      <li><code className="num text-fg">checkLiquidation(address)</code> — Computes encrypted boolean <code className="num text-fg">LTV &gt; 80%</code>, marks it publicly decryptable, and locks position mutations until settled.</li>
-                      <li><code className="num text-fg">settleLiquidation(address, uint256, bool, bytes)</code> — Verifies Zama KMS threshold proof with <code className="num text-fg">FHE.checkSignatures</code>; liquidates if true, unlocks cleanly if false.</li>
+                      <li><code className="num text-fg">deposit(externalEuint64, bytes)</code>: Transfers encrypted cWBNB into the vault and increments the borrower&apos;s encrypted collateral handle.</li>
+                      <li><code className="num text-fg">borrow(externalEuint64, bytes)</code>: Verifies 75% LTV in <code className="num text-fg">euint128</code> using branchless <code className="num text-fg">FHE.select</code>; unsafe requests transfer an encrypted 0.</li>
+                      <li><code className="num text-fg">repay(externalEuint64, bytes)</code>: Caps repayment at current encrypted debt via <code className="num text-fg">FHE.min</code> so borrowers never overpay.</li>
+                      <li><code className="num text-fg">withdraw(externalEuint64, bytes)</code>: Releases collateral only if remaining encrypted LTV stays ≤ 75%.</li>
+                      <li><code className="num text-fg">checkLiquidation(address)</code>: Computes encrypted boolean <code className="num text-fg">LTV &gt; 80%</code>, marks it publicly decryptable, and locks position mutations until settled.</li>
+                      <li><code className="num text-fg">settleLiquidation(address, uint256, bool, bytes)</code>: Verifies Zama KMS threshold proof with <code className="num text-fg">FHE.checkSignatures</code>; liquidates if true, unlocks cleanly if false.</li>
                     </ul>
                   </div>
 

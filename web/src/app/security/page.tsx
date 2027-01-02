@@ -34,7 +34,7 @@ const INVARIANTS = [
   },
   {
     title: "5. Isolated Testnet Demo Oracle",
-    body: "Price crash controls live strictly inside TestnetDemoOracle behind the IPriceOracle interface — never in OffBookVault — so swapping to Chainlink/Pyth for mainnet requires zero changes to core FHE math.",
+    body: "Price crash controls live strictly inside TestnetDemoOracle behind the IPriceOracle interface, never in OffBookVault, so swapping to Chainlink/Pyth for mainnet requires zero changes to core FHE math.",
   },
 ];
 
