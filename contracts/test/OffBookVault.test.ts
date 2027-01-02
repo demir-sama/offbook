@@ -610,6 +610,130 @@ void describe('OffBook Day 2-3', async function () {
       assert.equal(posBob.collateral, 1n * UNIT);
       assert.equal(posBob.debt, 150_000_000n);
     });
+
+    void it('handles 1-unit dust deposit, borrow, repay, and withdraw cleanly', async function () {
+      // At $600 BNB, 1 raw unit (1e-6 cWBNB) has value $0.0006 -> max borrow at 75% LTV is 450 raw units of cUSDC.
+      await cwbbb.write.faucetMint([alice.account.address, 10n], { account: alice.account });
+      await cwbbb.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+      await cusdc.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+
+      await deposit(alice, 1n);
+      await borrow(alice, 1n);
+      let pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 1n);
+      assert.equal(pos.debt, 1n);
+
+      // Borrowing 450 more (total 451 > 450 max) must be a branchless no-op
+      await borrow(alice, 450n);
+      pos = await position(alice.account.address);
+      assert.equal(pos.debt, 1n);
+
+      await repay(alice, 1n);
+      await withdraw(alice, 1n);
+      pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 0n);
+      assert.equal(pos.debt, 0n);
+    });
+
+    void it('blocks borrow and withdraw during an oracle drop and restores them when oracle recovers', async function () {
+      // 1 cWBNB ($600), 420 cUSDC debt (70% LTV)
+      await openPosition(alice, 1n * UNIT, 420_000_000n);
+
+      // Drop oracle -25% -> $450 (LTV becomes 93.33% > 75% max)
+      await oracle.write.dropPriceBps([2500], { account: keeper.account });
+      await borrow(alice, 10_000_000n);
+      await withdraw(alice, 100_000n);
+      let pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 1n * UNIT);
+      assert.equal(pos.debt, 420_000_000n);
+
+      // Recover oracle back to $600 -> LTV is 70% again, so borrowing +20 cUSDC (73.3%) works and checkLiquidation is healthy
+      await oracle.write.resetPrice({ account: keeper.account });
+      await borrow(alice, 20_000_000n);
+      pos = await position(alice.account.address);
+      assert.equal(pos.debt, 440_000_000n);
+
+      await vault.write.checkLiquidation([alice.account.address], { account: keeper.account });
+      const reqId = await vault.read.pendingRequestId([alice.account.address]);
+      const flag = await vault.read.pendingLiquidationFlag([alice.account.address]);
+      const res = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flag });
+      await vault.write.settleLiquidation([alice.account.address, reqId, false, res.checkSignaturesArgs.decryptionProof], {
+        account: keeper.account,
+      });
+      assert.equal(await vault.read.pendingLiquidationCheck([alice.account.address]), false);
+    });
+
+    void it('restores withdraw ability under a lower oracle price after partial repay', async function () {
+      // 1 cWBNB ($600), 360 cUSDC debt (60% LTV)
+      await openPosition(alice, 1n * UNIT, 360_000_000n);
+      await cusdc.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+
+      // Drop oracle -25% -> $450 (LTV becomes 80.0% > 75% max); withdraw must be a branchless no-op
+      await oracle.write.dropPriceBps([2500], { account: keeper.account });
+      await withdraw(alice, 100_000n);
+      let pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 1n * UNIT);
+
+      // Repay 120 cUSDC -> debt = 240, LTV = 240 / 450 = 53.33% < 75%; withdrawing 0.2 cWBNB leaves 0.8 * $450 = $360 (LTV 66.67% <= 75%)
+      await repay(alice, 120_000_000n);
+      await withdraw(alice, 200_000n);
+      pos = await position(alice.account.address);
+      assert.equal(pos.debt, 240_000_000n);
+      assert.equal(pos.collateral, 800_000n);
+    });
+
+    void it('rejects deposit and repay when operator approval is expired and restores after re-approval', async function () {
+      await openPosition(alice, 1n * UNIT, 100_000_000n);
+      await cwbbb.write.faucetMint([alice.account.address, 1n * UNIT], { account: alice.account });
+
+      // Set expired operator timestamp (1 second after epoch)
+      await cwbbb.write.setOperator([vault.address, 1], { account: alice.account });
+      await cusdc.write.setOperator([vault.address, 1], { account: alice.account });
+
+      await assert.rejects(deposit(alice, 500_000n));
+      await assert.rejects(repay(alice, 50_000_000n));
+
+      // Re-approve operators -> deposit and repay succeed
+      await cwbbb.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+      await cusdc.write.setOperator([vault.address, MAX_UINT48], { account: alice.account });
+      await deposit(alice, 500_000n);
+      await repay(alice, 50_000_000n);
+      const pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 1_500_000n);
+      assert.equal(pos.debt, 50_000_000n);
+    });
+
+    void it('releases lock after healthy settlement so borrower can borrow more and later be liquidated on a crash', async function () {
+      await openPosition(alice, 1n * UNIT, 400_000_000n);
+
+      // First check at $600 -> healthy (66.67%)
+      await vault.write.checkLiquidation([alice.account.address], { account: keeper.account });
+      const req1 = await vault.read.pendingRequestId([alice.account.address]);
+      const flag1 = await vault.read.pendingLiquidationFlag([alice.account.address]);
+      const res1 = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flag1 });
+      await vault.write.settleLiquidation([alice.account.address, req1, false, res1.checkSignaturesArgs.decryptionProof], {
+        account: keeper.account,
+      });
+
+      // Lock released: borrower can immediately borrow another 40 cUSDC (total 440 -> 73.33% LTV)
+      await borrow(alice, 40_000_000n);
+      let pos = await position(alice.account.address);
+      assert.equal(pos.debt, 440_000_000n);
+
+      // Crash -25% ($450 -> LTV 97.78% > 80%): second check liquidates cleanly
+      await oracle.write.dropPriceBps([2500], { account: keeper.account });
+      await vault.write.checkLiquidation([alice.account.address], { account: keeper.account });
+      const req2 = await vault.read.pendingRequestId([alice.account.address]);
+      const flag2 = await vault.read.pendingLiquidationFlag([alice.account.address]);
+      const res2 = await fhevm.helpers.decryptPublicBoolWithSignatures({ ebool: flag2 });
+      await vault.write.settleLiquidation([alice.account.address, req2, true, res2.checkSignaturesArgs.decryptionProof], {
+        account: keeper.account,
+      });
+      pos = await position(alice.account.address);
+      assert.equal(pos.collateral, 0n);
+      assert.equal(pos.debt, 0n);
+    });
+
   });
 
   void it('uses the deployer account only as a label', function () {
